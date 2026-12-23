@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/pod_module.gd" id="1_pod"]
+
+[node name="PodModule" type="Node2D" groups=["pf_entity"]]
+script = ExtResource("1_pod")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]

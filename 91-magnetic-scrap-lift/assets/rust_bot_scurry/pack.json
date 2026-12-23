@@ -1,0 +1,61 @@
+{
+  "rust_bot_scurry": {
+    "files": [
+      {
+        "type": "image",
+        "key": "rust_bot_scurry__f000",
+        "url": "assets/rust_bot_scurry/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "rust_bot_scurry__f001",
+        "url": "assets/rust_bot_scurry/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "rust_bot_scurry__f002",
+        "url": "assets/rust_bot_scurry/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "rust_bot_scurry__f003",
+        "url": "assets/rust_bot_scurry/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "rust_bot_scurry__f004",
+        "url": "assets/rust_bot_scurry/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "rust_bot_scurry__f005",
+        "url": "assets/rust_bot_scurry/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "rust_bot_scurry__f006",
+        "url": "assets/rust_bot_scurry/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "rust_bot_scurry__f007",
+        "url": "assets/rust_bot_scurry/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "rust_bot_scurry__f008",
+        "url": "assets/rust_bot_scurry/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "rust_bot_scurry__f009",
+        "url": "assets/rust_bot_scurry/frame_009.png"
+      },
+      {
+        "type": "animation",
+        "key": "rust_bot_scurry__anims",
+        "url": "assets/rust_bot_scurry/animation.json"
+      }
+    ]
+  }
+}

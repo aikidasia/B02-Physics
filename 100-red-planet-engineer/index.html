@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Red Planet Engineer</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --holo-cyan: #38e8ff;
+      --holo-cyan-dim: rgba(56, 232, 255, 0.35);
+      --holo-amber: #ffaa33;
+      --holo-danger: #ff4757;
+      --holo-ok: #3ae374;
+      --holo-bg: rgba(7, 17, 29, 0.82);
+      --holo-bg-solid: rgba(8, 20, 34, 0.94);
+      --holo-border: rgba(56, 232, 255, 0.55);
+      --text-main: #e6f7ff;
+      --text-muted: #8db9d1;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #090d16;
+      font-family: 'Chakra Petch', sans-serif;
+      color: var(--text-main);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Subtle holographic scanline overlay */
+    #scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(56, 232, 255, 0.025) 0px,
+        rgba(56, 232, 255, 0.025) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Root UI layer */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .holo-panel {
+      background: var(--holo-bg);
+      border: 1px solid var(--holo-border);
+      box-shadow: 0 0 18px rgba(56, 232, 255, 0.16), inset 0 0 12px rgba(56, 232, 255, 0.08);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      clip-path: polygon(0 6px, 6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px));
+    }
+
+    /* Low-power telemetry flicker & glitch */
+    @keyframes holoFlicker {
+      0%, 100% { opacity: 1; text-shadow: 0 0 8px rgba(56, 232, 255, 0.7); }
+      18% { opacity: 0.45; transform: translateX(-1px); }
+      20% { opacity: 0.95; transform: translateX(0); }
+      52% { opacity: 0.35; text-shadow: 2px 0 6px rgba(255, 71, 87, 0.75); }
+      55% { opacity: 0.9; transform: translateX(1px); }
+      58% { opacity: 1; transform: translateX(0); }
+      84% { opacity: 0.55; }
+    }
+
+    .low-power .mono-val {
+      animation: holoFlicker 0.65s infinite steps(2, end);
+      color: var(--holo-danger) !important;
+    }
+
+    .critical-power .holo-panel {
+      border-color: rgba(255, 71, 87, 0.75);
+      box-shadow: 0 0 20px rgba(255, 71, 87, 0.25), inset 0 0 14px rgba(255, 71, 87, 0.12);
+    }
+
+    /* TOP HUD BAR */
+    #hud-top {
+      display: none;
+      width: 100%;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-left: 44px; /* Keep clear of top-left host Play menu */
+    }
+
+    #hud-top.visible {
+      display: flex;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+      pointer-events: auto;
+      align-items: center;
+    }
+
+    .tele-cell {
+      display: flex;
+      flex-direction: column;
+      min-width: 72px;
+      padding: 2px 7px;
+      border-right: 1px solid rgba(56, 232, 255, 0.2);
+    }
+
+    .tele-cell:last-child {
+      border-right: none;
+    }
+
+    .tele-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .mono-val {
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--holo-cyan);
+      line-height: 1.25;
+      text-shadow: 0 0 8px rgba(56, 232, 255, 0.45);
+      white-space: nowrap;
+    }
+
+    .val-ok { color: var(--holo-ok); text-shadow: 0 0 8px rgba(58, 227, 116, 0.45); }
+    .val-warn { color: var(--holo-amber); text-shadow: 0 0 8px rgba(255, 170, 51, 0.45); }
+    .val-danger { color: var(--holo-danger); text-shadow: 0 0 8px rgba(255, 71, 87, 0.55); }
+
+    .mini-bar {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      margin-top: 2px;
+      overflow: hidden;
+    }
+    .mini-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--holo-cyan);
+      transition: width 0.12s linear, background-color 0.2s;
+    }
+
+    .stage-box {
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .stage-title {
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: var(--holo-amber);
+      text-transform: uppercase;
+    }
+
+    .stage-prog-wrap {
+      width: 110px;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: rgba(11, 28, 46, 0.88);
+      border: 1px solid var(--holo-border);
+      color: var(--holo-cyan);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      min-width: 38px;
+      min-height: 36px;
+      padding: 4px 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .icon-btn:active {
+      transform: scale(0.96);
+      background: rgba(56, 232, 255, 0.22);
+    }
+
+    /* ALERT BANNER */
+    #alert-banner {
+      display: none;
+      align-self: center;
+      margin-top: 6px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-align: center;
+      max-width: 92%;
+      border-color: var(--holo-amber);
+      color: #fff3d6;
+      background: rgba(45, 22, 8, 0.86);
+      box-shadow: 0 0 18px rgba(255, 170, 51, 0.35);
+    }
+    #alert-banner.visible { display: block; }
+    #alert-banner.danger {
+      border-color: var(--holo-danger);
+      background: rgba(56, 10, 18, 0.9);
+      color: #ffdce0;
+      box-shadow: 0 0 22px rgba(255, 71, 87, 0.45);
+    }
+    #alert-banner.info {
+      border-color: var(--holo-cyan);
+      background: rgba(8, 28, 46, 0.88);
+      color: #dbf7ff;
+    }
+
+    /* MIDDLE AREA FOR OPTICS PANEL */
+    #mid-layer {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 6px 0;
+      pointer-events: none;
+    }
+
+    #optics-panel {
+      display: none;
+      pointer-events: auto;
+      width: 280px;
+      max-width: 90vw;
+      padding: 12px 14px;
+      flex-direction: column;
+      gap: 9px;
+    }
+    #optics-panel.visible {
+      display: flex;
+    }
+
+    .optics-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--holo-cyan-dim);
+      padding-bottom: 5px;
+    }
+    .optics-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--holo-cyan);
+      text-transform: uppercase;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--holo-cyan);
+      cursor: pointer;
+      height: 22px;
+    }
+
+    .scan-meter-bar {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--holo-cyan-dim);
+      overflow: hidden;
+    }
+    .scan-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00c6ff, #3ae374);
+      transition: width 0.08s linear;
+    }
+
+    /* BOTTOM COMMAND DECK */
+    #hud-bottom {
+      display: none;
+      width: 100%;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #hud-bottom.visible {
+      display: flex;
+    }
+
+    .deck-group {
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      pointer-events: auto;
+      align-items: center;
+    }
+
+    .cmd-btn {
+      pointer-events: auto;
+      min-width: 54px;
+      min-height: 46px;
+      padding: 6px 12px;
+      background: rgba(10, 26, 44, 0.9);
+      border: 1px solid var(--holo-border);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    }
+    .cmd-btn .sub {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .cmd-btn:active, .cmd-btn.pressed {
+      transform: scale(0.95);
+      background: rgba(56, 232, 255, 0.25);
+      border-color: #9bf3ff;
+    }
+    .cmd-btn.active {
+      background: rgba(56, 232, 255, 0.22);
+      border-color: var(--holo-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 232, 255, 0.35);
+    }
+    .cmd-btn.active-amber {
+      background: rgba(255, 170, 51, 0.24);
+      border-color: var(--holo-amber);
+      color: #fff2d6;
+      box-shadow: 0 0 12px rgba(255, 170, 51, 0.35);
+    }
+    .cmd-btn.active-ok {
+      background: rgba(58, 227, 116, 0.24);
+      border-color: var(--holo-ok);
+      color: #e4ffed;
+      box-shadow: 0 0 14px rgba(58, 227, 116, 0.45);
+    }
+    .cmd-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* FULLSCREEN OVERLAYS (Title, Engineering Bay, Game Over / Victory) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 45%, rgba(9, 20, 36, 0.45), rgba(5, 10, 18, 0.82));
+      pointer-events: auto;
+    }
+    .modal-overlay.visible {
+      display: flex;
+    }
+
+    .title-card {
+      max-width: 640px;
+      width: 100%;
+      padding: 26px 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--holo-amber);
+      text-transform: uppercase;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(56, 232, 255, 0.6), 0 3px 0 rgba(12, 34, 56, 0.9);
+      line-height: 1.05;
+    }
+
+    .title-desc {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cfe8f7;
+      max-width: 540px;
+    }
+
+    .systems-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+    }
+
+    .sys-chip {
+      background: rgba(12, 30, 48, 0.72);
+      border: 1px solid rgba(56, 232, 255, 0.3);
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    .sys-chip strong {
+      display: block;
+      color: var(--holo-cyan);
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .primary-cta {
+      pointer-events: auto;
+      padding: 13px 34px;
+      min-height: 48px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #04131f;
+      background: linear-gradient(135deg, #56f0ff, #1ec8e8);
+      border: 2px solid #b4f9ff;
+      box-shadow: 0 0 24px rgba(56, 232, 255, 0.55);
+      cursor: pointer;
+      clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
+      transition: transform 0.1s, box-shadow 0.15s;
+    }
+    .primary-cta:hover {
+      box-shadow: 0 0 32px rgba(56, 232, 255, 0.8);
+    }
+    .primary-cta:active {
+      transform: scale(0.96);
+    }
+
+    .controls-hint {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Engineering Bay / Upgrade Cards */
+    .bay-card {
+      max-width: 680px;
+      width: 100%;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bay-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--holo-cyan-dim);
+      padding-bottom: 8px;
+    }
+    .bay-header h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--holo-cyan);
+    }
+
+    .upgrade-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .upgrade-opt {
+      background: rgba(11, 27, 44, 0.85);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+    .upgrade-opt.selected {
+      border-color: var(--holo-ok);
+      background: rgba(20, 56, 44, 0.72);
+      box-shadow: 0 0 14px rgba(58, 227, 116, 0.35);
+    }
+    .upgrade-opt h3 {
+      margin: 0;
+      font-size: 15px;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+    .upgrade-opt p {
+      margin: 0;
+      font-size: 12px;
+      color: #c2dfef;
+      line-height: 1.35;
+    }
+    .tradeoff-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--holo-amber);
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      background: rgba(6, 15, 26, 0.75);
+      padding: 8px 12px;
+      border: 1px solid rgba(56, 232, 255, 0.25);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+    }
+
+    /* Compact responsive adjustments for editor pane (~820px) and landscape phones (844x390) */
+    @media (max-width: 900px), (max-height: 460px) {
+      #ui-root {
+        padding: 6px 8px;
+      }
+      #hud-top {
+        padding-left: 42px;
+        gap: 4px;
+      }
+      .telemetry-strip {
+        padding: 4px 6px;
+        gap: 3px;
+      }
+      .tele-cell {
+        min-width: 56px;
+        padding: 1px 5px;
+      }
+      .tele-label {
+        font-size: 9px;
+      }
+      .mono-val {
+        font-size: 12px;
+      }
+      .stage-box {
+        padding: 4px 7px;
+        gap: 6px;
+      }
+      .stage-title {
+        font-size: 11px;
+      }
+      .stage-prog-wrap {
+        width: 72px;
+      }
+      .cmd-btn {
+        min-width: 48px;
+        min-height: 44px;
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .cmd-btn .sub {
+        font-size: 9px;
+      }
+      .title-card {
+        padding: 14px 18px;
+        gap: 8px;
+      }
+      .systems-grid {
+        gap: 5px;
+      }
+      .sys-chip {
+        padding: 5px 7px;
+        font-size: 11px;
+      }
+      .bay-card {
+        padding: 12px 16px;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="scanlines"></div>
+
+  <div id="ui-root">
+    <!-- TOP TELEMETRY HUD -->
+    <div id="hud-top">
+      <div class="holo-panel telemetry-strip" id="telemetry-strip">
+        <div class="tele-cell">
+          <span class="tele-label">Battery</span>
+          <span class="mono-val" id="val-battery">100%</span>
+          <div class="mini-bar"><div class="mini-bar-fill" id="bar-battery"></div></div>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">Core Temp</span>
+          <span class="mono-val" id="val-temp">18°C</span>
+          <div class="mini-bar"><div class="mini-bar-fill" id="bar-temp"></div></div>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">Solar / Net</span>
+          <span class="mono-val" id="val-power">+85W</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">Slope θ</span>
+          <span class="mono-val" id="val-slope">0.0°</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">Load / Wind</span>
+          <span class="mono-val" id="val-load">180kg</span>
+        </div>
+      </div>
+
+      <div class="holo-panel stage-box">
+        <div>
+          <div class="stage-title" id="val-stage">STG 1: CANYON APPROACH</div>
+          <div class="stage-prog-wrap">
+            <div class="mini-bar"><div class="mini-bar-fill" id="bar-progress"></div></div>
+          </div>
+        </div>
+        <button class="icon-btn" id="btn-mute" title="Toggle Audio">SFX</button>
+      </div>
+    </div>
+
+    <!-- CONTEXTUAL ALERT BANNER -->
+    <div class="holo-panel" id="alert-banner"></div>
+
+    <!-- MIDDLE LAYER: OPTICS / SPECTROMETER PANEL -->
+    <div id="mid-layer">
+      <div class="holo-panel" id="optics-panel">
+        <div class="optics-header">
+          <span class="optics-title">Laser Spectrometer</span>
+          <button class="icon-btn" id="btn-optics-close" style="min-height:28px;padding:2px 8px;">Exit</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>Mirror Angle (φ)</span>
+            <span class="mono-val" id="val-mirror">0°</span>
+          </div>
+          <input type="range" id="slider-mirror" min="-35" max="35" step="0.5" value="0">
+        </div>
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>Focal Length (f)</span>
+            <span class="mono-val" id="val-focal">50%</span>
+          </div>
+          <input type="range" id="slider-focal" min="10" max="100" step="1" value="50">
+        </div>
+        <div class="slider-top">
+          <span>Optical Convergence</span>
+          <span class="mono-val" id="val-focus">0%</span>
+        </div>
+        <div class="scan-meter-bar">
+          <div class="scan-meter-fill" id="bar-scan"></div>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);" id="optics-hint">
+          Converge laser ≥ 88% on mineral vein to complete scan (draws 55W).
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM COMMAND DECK CONTROLS -->
+    <div id="hud-bottom">
+      <div class="holo-panel deck-group">
+        <button class="cmd-btn" id="btn-rev">REV<span class="sub" id="sub-rev">A / ◀</span></button>
+        <button class="cmd-btn" id="btn-fwd">DRIVE<span class="sub" id="sub-fwd">D / ▶</span></button>
+        <button class="cmd-btn" id="btn-gear">HIGH GEAR<span class="sub" id="sub-gear">SHIFT</span></button>
+      </div>
+
+      <div class="holo-panel deck-group">
+        <button class="cmd-btn" id="btn-heater">HEATER<span class="sub" id="sub-heater">OFF (H)</span></button>
+        <button class="cmd-btn" id="btn-tilt-down">TILT -<span class="sub" id="sub-tilt-d">Q</span></button>
+        <button class="cmd-btn" id="btn-tilt-up">TILT +<span class="sub" id="sub-tilt-u">0° (E)</span></button>
+        <button class="cmd-btn" id="btn-scan" disabled>SCAN<span class="sub" id="sub-scan">LOCK (F)</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div class="modal-overlay visible" id="title-overlay">
+    <div class="holo-panel title-card">
+      <div class="eyebrow">Mars Planetary Robotics Capstone</div>
+      <h1 class="game-title">Red Planet Engineer</h1>
+      <p class="title-desc">
+        Command a solar-powered Mars rover across a 3-stage crater mission. Balance coupled wheel torque, solar-circuit power budgets, nighttime thermal heaters, emergency chassis tilt, and laser spectrometer optics.
+      </p>
+      <div class="systems-grid">
+        <div class="sys-chip">
+          <strong>Kinematics &amp; Torque</strong>
+          Switch to Low Gear (2.2× torque) to climb steep mg sin θ slopes, crawl boulders, and fight wind shear.
+        </div>
+        <div class="sys-chip">
+          <strong>Solar &amp; Thermal Bus</strong>
+          Run heaters through −85°C Martian nights and tilt the chassis to catch weak dawn sunbeams.
+        </div>
+      </div>
+      <button class="primary-cta" id="btn-start">Launch Mission</button>
+      <div class="controls-hint" id="title-controls-hint">
+        A/D: Drive · SHIFT: Low/High Gear · H: Heater · Q/E: Chassis Tilt · F: Spectrometer Scan
+      </div>
+    </div>
+  </div>
+
+  <!-- ENGINEERING BAY (BETWEEN STAGES) -->
+  <div class="modal-overlay" id="bay-overlay">
+    <div class="holo-panel bay-card">
+      <div class="bay-header">
+        <h2 id="bay-title">Stage 1 Complete — Engineering Bay</h2>
+        <span class="mono-val" id="bay-score">SCORE: 0</span>
+      </div>
+      <div class="stats-row" id="bay-stats"></div>
+      <div style="font-size:13px;color:#cde7f7;">
+        Configure rover hardware before deploying to the next crater sector. Every upgrade obeys coupled physics:
+      </div>
+      <div class="upgrade-row" id="bay-upgrades"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="primary-cta" id="btn-deploy">Deploy Next Stage</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / MISSION VICTORY OVERLAY -->
+  <div class="modal-overlay" id="end-overlay">
+    <div class="holo-panel title-card">
+      <div class="eyebrow" id="end-eyebrow">Mission Telemetry</div>
+      <h1 class="game-title" id="end-title">Mission Complete</h1>
+      <p class="title-desc" id="end-desc"></p>
+      <div class="stats-row" id="end-stats" style="width:100%;"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+        <button class="primary-cta" id="btn-retry-stage">Retry Stage</button>
+        <button class="icon-btn" id="btn-restart-all" style="min-height:48px;padding:0 20px;font-size:14px;">New Mission</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Starlight Flash Rig</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050b16;
+      --panel-bg: rgba(9, 18, 32, 0.88);
+      --panel-border: rgba(201, 156, 82, 0.48);
+      --brass: #d8ac62;
+      --cyan: #66d9ff;
+      --mint: #52f2b8;
+      --amber: #ffb84d;
+      --danger: #ff6b6b;
+      --text-main: #e9f4ff;
+      --text-dim: #9ab5cf;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'SpaceMono', monospace;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic HUD & Workbench Overlay */
+    body.on-title #ui-layer,
+    body.on-title .sky-banners {
+      display: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    /* Top Observatory Telemetry Bar */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* Leave safe clearance for host Play menu in top-left */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .hud-pill .lbl { color: var(--text-dim); font-size: 10px; }
+    .hud-pill .val { color: var(--mint); font-weight: 700; font-size: 13px; }
+    .hud-pill .val.amber { color: var(--amber); }
+
+    .hud-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      background: rgba(14, 27, 46, 0.92);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 6px 11px;
+      min-height: 34px;
+      border-radius: 6px;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .hud-btn:hover { border-color: var(--cyan); background: rgba(20, 42, 68, 0.95); }
+    .hud-btn:active { transform: scale(0.96); }
+
+    /* Meteor Shower & Feedback Banners in Upper Sky Zone */
+    .sky-banners {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      z-index: 15;
+      pointer-events: none;
+      width: min(92vw, 560px);
+    }
+
+    .meteor-banner {
+      display: none;
+      background: linear-gradient(90deg, rgba(120, 36, 18, 0.92), rgba(186, 94, 24, 0.92));
+      border: 1px solid #ffd285;
+      color: #fff6dc;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      padding: 5px 14px;
+      border-radius: 999px;
+      box-shadow: 0 0 18px rgba(255, 160, 60, 0.55);
+      text-align: center;
+    }
+    .meteor-banner.visible { display: block; }
+
+    .feedback-toast {
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      background: rgba(8, 18, 32, 0.94);
+      border: 1px solid var(--cyan);
+      border-radius: 8px;
+      padding: 7px 14px;
+      text-align: center;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+      max-width: 100%;
+    }
+    .feedback-toast.visible { opacity: 1; transform: translateY(0); }
+    .feedback-toast.capture, .feedback-toast.override_capture { border-color: var(--mint); }
+    .feedback-toast.underexposed, .feedback-toast.fuse_blackout { border-color: var(--danger); }
+    .feedback-toast.glare_blocked { border-color: var(--cyan); }
+    .feedback-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      color: var(--mint);
+    }
+    .feedback-toast.underexposed .feedback-title,
+    .feedback-toast.fuse_blackout .feedback-title { color: var(--danger); }
+    .feedback-toast.glare_blocked .feedback-title { color: var(--cyan); }
+    .feedback-detail {
+      font-size: 11px;
+      color: var(--text-main);
+      margin-top: 2px;
+    }
+
+    /* Bottom Workbench Instrument Console */
+    .bench-console {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(10, 20, 34, 0.90) 0%, rgba(6, 12, 22, 0.95) 100%);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1.25fr 1.15fr 0.95fr;
+      gap: 12px;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(216, 172, 98, 0.25);
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .bench-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .section-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--brass);
+      border-bottom: 1px solid rgba(216, 172, 98, 0.25);
+      padding-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+    .slider-head .s-val { color: var(--cyan); font-weight: 700; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: #13253d;
+      border: 1px solid rgba(102, 217, 255, 0.3);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--brass);
+      border: 2px solid #fff3d6;
+      box-shadow: 0 0 8px rgba(216, 172, 98, 0.7);
+      cursor: pointer;
+    }
+
+    .diel-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .diel-btn {
+      cursor: pointer;
+      background: rgba(13, 26, 44, 0.9);
+      border: 1px solid rgba(130, 175, 210, 0.3);
+      border-radius: 5px;
+      color: var(--text-dim);
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 6px 4px;
+      min-height: 36px;
+      transition: all 0.12s ease;
+    }
+    .diel-btn.active {
+      background: rgba(22, 56, 78, 0.95);
+      border-color: var(--mint);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(82, 242, 184, 0.35);
+    }
+
+    /* Middle Column: Oscilloscope & Live Physics Readouts */
+    .osc-wrap {
+      position: relative;
+      width: 100%;
+      height: 92px;
+      border: 1px solid rgba(102, 217, 255, 0.4);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #07111c;
+    }
+    #oscilloscope-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .tele-box {
+      background: rgba(7, 16, 28, 0.9);
+      border: 1px solid rgba(102, 217, 255, 0.22);
+      border-radius: 5px;
+      padding: 4px 5px;
+      text-align: center;
+    }
+    .tele-lbl { font-size: 9px; color: var(--text-dim); display: block; }
+    .tele-val { font-size: 12px; font-weight: 700; color: var(--mint); }
+    .tele-val.amber { color: var(--amber); }
+
+    .charge-bar-wrap {
+      position: relative;
+      height: 12px;
+      background: #0a1626;
+      border: 1px solid rgba(102, 217, 255, 0.35);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .charge-bar-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.05s linear;
+    }
+    .charge-bar-static {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 5px,
+        rgba(255, 130, 90, 0.55) 5px,
+        rgba(255, 130, 90, 0.55) 7px
+      );
+      pointer-events: none;
+    }
+
+    /* Right Column: Optical Filter, Shutter Flash & Manual Fuse Override */
+    .action-btn {
+      cursor: pointer;
+      border-radius: 7px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      transition: transform 0.08s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .action-btn:active:not(:disabled) { transform: scale(0.97); }
+    .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-polarizer {
+      background: rgba(14, 30, 48, 0.95);
+      border: 1px solid rgba(102, 217, 255, 0.45);
+      color: var(--cyan);
+      font-size: 12px;
+      padding: 8px 10px;
+      min-height: 38px;
+    }
+    .btn-polarizer.active {
+      background: rgba(18, 72, 98, 0.95);
+      border-color: #9ceeff;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(102, 217, 255, 0.5);
+    }
+
+    .btn-flash {
+      flex: 1;
+      background: linear-gradient(180deg, #279c7b 0%, #15624e 100%);
+      border: 2px solid #7ef7d4;
+      color: #ffffff;
+      font-size: 16px;
+      padding: 10px 12px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 0 14px rgba(82, 242, 184, 0.35);
+    }
+    .btn-flash.ready-pulse {
+      box-shadow: 0 0 22px rgba(82, 242, 184, 0.85);
+      border-color: #ffffff;
+    }
+    .key-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-override {
+      background: linear-gradient(180deg, #7d2626 0%, #4d1414 100%);
+      border: 1px solid #ff7b7b;
+      color: #ffe2e2;
+      font-size: 11px;
+      padding: 7px 10px;
+      min-height: 36px;
+    }
+
+    /* Title Screen Overlay over Live Starry World */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(8, 20, 38, 0.55) 0%, rgba(4, 9, 18, 0.86) 100%);
+      padding: 18px;
+    }
+    #title-overlay.visible { display: flex; }
+
+    .title-card {
+      background: linear-gradient(180deg, rgba(11, 22, 38, 0.94), rgba(6, 13, 24, 0.96));
+      border: 2px solid var(--brass);
+      border-radius: 12px;
+      padding: 24px 28px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.78), 0 0 28px rgba(102, 217, 255, 0.22);
+    }
+    .title-kicker {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+    .title-main {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 10px 0;
+      color: #f4fbff;
+      text-shadow: 0 0 18px rgba(102, 217, 255, 0.45);
+    }
+    .title-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-dim);
+      margin: 0 0 16px 0;
+    }
+    .title-formulas {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .formula-chip {
+      background: rgba(16, 36, 58, 0.9);
+      border: 1px solid rgba(102, 217, 255, 0.35);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: var(--mint);
+      font-weight: 700;
+    }
+    .btn-start {
+      cursor: pointer;
+      background: linear-gradient(180deg, #d8ac62 0%, #9f7533 100%);
+      border: 2px solid #fff0cc;
+      color: #09121e;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 12px 32px;
+      min-height: 48px;
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(216, 172, 98, 0.5);
+    }
+    .btn-start:hover { filter: brightness(1.08); }
+
+    /* Field Guide & Scientific Journal Covers Modal */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 9, 18, 0.82);
+      padding: 16px;
+    }
+    #modal-backdrop.open { display: flex; }
+
+    .modal-panel {
+      background: #0a1526;
+      border: 2px solid var(--brass);
+      border-radius: 10px;
+      width: min(92vw, 820px);
+      max-height: 84dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: rgba(16, 30, 50, 0.95);
+      border-bottom: 1px solid rgba(216, 172, 98, 0.35);
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      color: var(--brass);
+    }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 12px;
+    }
+    .guide-card {
+      display: flex;
+      gap: 12px;
+      background: rgba(13, 25, 42, 0.9);
+      border: 1px solid rgba(102, 217, 255, 0.28);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .guide-card.unlocked { border-color: var(--mint); }
+    .guide-thumb {
+      width: 74px;
+      height: 74px;
+      flex-shrink: 0;
+      background: #060e1a;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .guide-thumb img { max-width: 90%; max-height: 90%; object-fit: contain; }
+    .silhouette { filter: brightness(0) invert(0.18); opacity: 0.55; }
+    .guide-info { flex: 1; min-width: 0; }
+    .guide-head { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+    .guide-name { font-family: 'ChakraPetch', sans-serif; font-size: 14px; color: #ffffff; }
+    .guide-tag { font-size: 10px; color: var(--amber); font-weight: 700; }
+    .guide-sci { font-size: 10px; color: var(--cyan); margin: 2px 0 5px 0; }
+    .guide-notes { font-size: 11px; line-height: 1.4; color: var(--text-dim); margin: 0; }
+
+    .journal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    .journal-card {
+      background: linear-gradient(180deg, #0f1d33 0%, #081120 100%);
+      border: 2px solid rgba(130, 170, 200, 0.25);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .journal-mast {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding-bottom: 4px;
+    }
+    .journal-art {
+      height: 92px;
+      background: radial-gradient(circle, #142744 0%, #060d18 100%);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .journal-art img { max-width: 84%; max-height: 84%; object-fit: contain; }
+    .journal-headline {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+    .journal-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    /* Compact Landscape Phone Responsive Adjustments (844x390 and ~820px editor pane) */
+    @media (max-height: 480px), (max-width: 860px) {
+      #ui-layer { padding: 6px 8px; }
+      .top-hud { padding-left: 40px; gap: 5px; }
+      .hud-pill { padding: 3px 7px; font-size: 10px; }
+      .hud-btn { padding: 4px 8px; font-size: 10px; min-height: 30px; }
+      .bench-console { padding: 6px 8px; gap: 8px; }
+      .bench-col { gap: 4px; }
+      .osc-wrap { height: 64px; }
+      .section-title { font-size: 10px; }
+      .diel-btn { min-height: 30px; font-size: 9px; padding: 3px 2px; }
+      .btn-polarizer, .btn-override { min-height: 30px; padding: 4px 6px; font-size: 10px; }
+      .btn-flash { min-height: 44px; font-size: 13px; padding: 6px 8px; }
+      .tele-val { font-size: 10px; }
+      .title-card { padding: 14px 18px; }
+      .title-desc { font-size: 11px; margin-bottom: 10px; }
+      .desktop-only-hint { display: none; }
+    }
+  </style>
+</head>
+<body class="on-title">
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top Observatory Telemetry -->
+    <div class="top-hud">
+      <div class="hud-group">
+        <div class="hud-pill"><span class="lbl">SCORE</span><span id="hud-score" class="val">0</span></div>
+        <div class="hud-pill"><span class="lbl">RENOWN</span><span id="hud-renown" class="val amber">0</span></div>
+        <div id="hud-weather" class="hud-pill">CLEAR ALPINE · 22% RH</div>
+      </div>
+      <div class="hud-group">
+        <button id="btn-guide" class="hud-btn" type="button">FIELD GUIDE (0/6)</button>
+        <button id="btn-journal" class="hud-btn" type="button">JOURNALS (0/4)</button>
+        <button id="btn-mute" class="hud-btn" type="button">AUDIO: ON</button>
+      </div>
+    </div>
+
+    <!-- Bottom Workbench Instrument Console -->
+    <div class="bench-console">
+      <!-- Column 1: Capacitor & Resistor Circuit Controls -->
+      <div class="bench-col">
+        <div class="section-title">
+          <span>CAPACITOR &amp; RC CIRCUIT</span>
+          <span>V₀ = 400 V</span>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>PLATE AREA (A)</span>
+            <span id="val-area" class="s-val">4.5 cm²</span>
+          </div>
+          <input id="slider-area" type="range" min="1.0" max="10.0" step="0.5" value="4.5" aria-label="Capacitor Plate Area">
+        </div>
+
+        <div class="diel-group" role="group" aria-label="Dielectric Material">
+          <button id="btn-diel-air" class="diel-btn" type="button">AIR (κ=1)</button>
+          <button id="btn-diel-glass" class="diel-btn active" type="button">GLASS (κ=2.5)</button>
+          <button id="btn-diel-ceramic" class="diel-btn" type="button">CERAMIC (κ=5)</button>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>CHARGING RESISTOR (R)</span>
+            <span id="val-res" class="s-val">2.0 kΩ</span>
+          </div>
+          <input id="slider-res" type="range" min="0.5" max="10.0" step="0.5" value="2.0" aria-label="Charging Resistor">
+        </div>
+      </div>
+
+      <!-- Column 2: Oscilloscope & Live Q=CV / τ=RC Telemetry -->
+      <div class="bench-col">
+        <div class="section-title">
+          <span>EXPONENTIAL CHARGE CURVE</span>
+          <span>Q=CV · τ=RC</span>
+        </div>
+
+        <div class="osc-wrap">
+          <canvas id="oscilloscope-canvas"></canvas>
+        </div>
+
+        <div class="charge-bar-wrap" aria-label="Capacitor Charge Level">
+          <div id="charge-bar-fill" class="charge-bar-fill"></div>
+          <div id="charge-bar-static" class="charge-bar-static"></div>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="tele-box"><span class="tele-lbl">CAP (C)</span><span id="readout-c" class="tele-val">563 µF</span></div>
+          <div class="tele-box"><span class="tele-lbl">τ = RC</span><span id="readout-tau" class="tele-val amber">1.13 s</span></div>
+          <div class="tele-box"><span class="tele-lbl">Q = CV</span><span id="readout-q" class="tele-val">185 mC</span></div>
+          <div class="tele-box"><span class="tele-lbl">FLASH E</span><span id="readout-e" class="tele-val amber">30.2 J</span></div>
+        </div>
+      </div>
+
+      <!-- Column 3: Quartz Filter, Shutter Flash & Manual Fuse Override -->
+      <div class="bench-col">
+        <div class="section-title">
+          <span>OPTICS &amp; FLASH TRIGGER</span>
+          <span class="desktop-only-hint">KEYS: F / O</span>
+        </div>
+
+        <button id="btn-polarizer" class="action-btn btn-polarizer" type="button">QUARTZ FILTER: OFF</button>
+
+        <button id="btn-flash" class="action-btn btn-flash" type="button">
+          <span>TRIGGER FLASH</span>
+          <span id="flash-shortcut-hint" class="key-badge">SPACE</span>
+        </button>
+
+        <button id="btn-override" class="action-btn btn-override" type="button">BLOW FUSE (120J)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sky Event & Capture Feedback Banners -->
+  <div class="sky-banners">
+    <div id="meteor-banner" class="meteor-banner">METEOR SHOWER ACTIVE · CHAIN-REACTION ELVE RINGS INBOUND!</div>
+    <div id="feedback-toast" class="feedback-toast">
+      <div id="feedback-title" class="feedback-title">READY</div>
+      <div id="feedback-detail" class="feedback-detail">Tune your RC flash rig and capture nocturnal targets.</div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="visible" aria-hidden="false">
+    <div class="title-card">
+      <div class="title-kicker">OBSERVATORY FLASH LAB · HS PHYSICS</div>
+      <h1 class="title-main">STARLIGHT FLASH RIG</h1>
+      <p class="title-desc">
+        Configure your capacitor plates, dielectric material, and charging resistor to capture rare nocturnal wildlife, polarized plasma filaments, and meteor-shower lightning sprites.
+      </p>
+      <div class="title-formulas">
+        <span class="formula-chip">C = κε₀A / d</span>
+        <span class="formula-chip">Q = C · V</span>
+        <span class="formula-chip">τ = R · C</span>
+        <span class="formula-chip">E = ½CV²</span>
+      </div>
+      <button id="btn-start" class="btn-start" type="button">BEGIN OBSERVATION</button>
+    </div>
+  </div>
+
+  <!-- Field Guide / Scientific Journals Modal -->
+  <div id="modal-backdrop">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="modal-title">FIELD GUIDE</h2>
+        <button id="btn-modal-close" class="hud-btn" type="button">CLOSE</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Gyroscope Satellite Pointer</title>
+  <script type="importmap">
+  {"imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+  }}
+  </script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050a14;
+      --plate: rgba(7, 15, 29, 0.78);
+      --plate-strong: rgba(8, 17, 34, 0.92);
+      --line: rgba(56, 232, 255, 0.28);
+      --line-gold: rgba(245, 192, 74, 0.45);
+      --cyan: #38e8ff;
+      --gold: #f5c04a;
+      --amber: #ff9f43;
+      --danger: #ff5666;
+      --ok: #46f0a5;
+      --text: #eaf4ff;
+      --muted: #8ea9c8;
+      --safe-top: max(14px, env(safe-area-inset-top));
+      --safe-right: max(14px, env(safe-area-inset-right));
+      --safe-bottom: max(14px, env(safe-area-inset-bottom));
+      --safe-left: max(14px, env(safe-area-inset-left));
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'ChakraPetch', sans-serif;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic overlay container */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    }
+
+    /* Schematic corner brackets utility */
+    .schem-panel {
+      background: var(--plate);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 0 24px rgba(0, 12, 28, 0.65), inset 0 0 0 1px rgba(56, 232, 255, 0.08);
+      position: relative;
+    }
+    .schem-panel::before,
+    .schem-panel::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-color: var(--gold);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .schem-panel::before {
+      top: -1px; left: -1px;
+      border-width: 2px 0 0 2px;
+    }
+    .schem-panel::after {
+      bottom: -1px; right: -1px;
+      border-width: 0 2px 2px 0;
+    }
+
+    /* HUD Top Row */
+    #hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+      transition: opacity 0.25s ease;
+    }
+    .hud-hidden { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
+
+    #hud-mission {
+      padding: 10px 14px;
+      min-width: 210px;
+      margin-left: 44px; /* breathing room for host Play menu on phones */
+    }
+    .hud-eyebrow {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+      font-size: 14px;
+      margin-top: 2px;
+    }
+    .hud-val {
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .hud-val.cyan { color: var(--cyan); }
+    .hud-val.gold { color: var(--gold); }
+
+    .hull-bars {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .hull-pip {
+      flex: 1;
+      height: 6px;
+      background: rgba(56, 232, 255, 0.16);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .hull-pip.active {
+      background: var(--ok);
+      border-color: var(--ok);
+      box-shadow: 0 0 8px rgba(70, 240, 165, 0.45);
+    }
+    .hull-pip.warn {
+      background: var(--danger);
+      border-color: var(--danger);
+      box-shadow: 0 0 8px rgba(255, 86, 102, 0.5);
+    }
+
+    /* Center Objective / Status Banner */
+    #hud-center-status {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      flex: 1;
+      max-width: 360px;
+    }
+    #target-banner {
+      padding: 8px 16px;
+      width: 100%;
+    }
+    #target-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text);
+    }
+    #target-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+    .lock-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    #lock-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      transition: width 0.06s linear;
+    }
+
+    #alert-pill {
+      padding: 5px 12px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: 1px solid var(--amber);
+      background: rgba(45, 20, 8, 0.85);
+      color: #ffd59e;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #alert-pill.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #alert-pill.danger {
+      border-color: var(--danger);
+      background: rgba(54, 10, 18, 0.88);
+      color: #ffadb5;
+    }
+
+    /* Top-Right Physics Telemetry */
+    #hud-telemetry-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    #hud-telemetry {
+      padding: 10px 14px;
+      min-width: 225px;
+    }
+    .eq-badge {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--gold);
+      border-bottom: 1px solid rgba(245, 192, 74, 0.22);
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+    }
+    .tele-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 3px 12px;
+      font-size: 13px;
+      align-items: center;
+    }
+    .tele-lbl {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .tele-num {
+      font-family: 'SpaceMono', monospace;
+      text-align: right;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .wing-meter {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-family: 'SpaceMono', monospace;
+      color: var(--muted);
+    }
+    .wing-track {
+      flex: 1;
+      height: 5px;
+      background: rgba(56, 232, 255, 0.14);
+      position: relative;
+    }
+    #wing-bar {
+      height: 100%;
+      width: 50%;
+      background: var(--gold);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: var(--plate);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--gold);
+      background: rgba(245, 192, 74, 0.14);
+      outline: none;
+    }
+
+    /* Bottom Controls Strip */
+    #hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      width: 100%;
+    }
+    .ctrl-group {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .ctrl-btn {
+      min-width: 72px;
+      min-height: 48px;
+      padding: 8px 12px;
+      background: var(--plate);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: border-color 0.12s, background 0.12s, transform 0.08s;
+      touch-action: none;
+    }
+    .ctrl-btn span.key-cap {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--cyan);
+      opacity: 0.85;
+    }
+    .ctrl-btn.gold-accent {
+      border-color: var(--line-gold);
+    }
+    .ctrl-btn.gold-accent span.key-cap {
+      color: var(--gold);
+    }
+    .ctrl-btn.pressed, .ctrl-btn:active {
+      background: rgba(56, 232, 255, 0.22);
+      border-color: var(--cyan);
+      transform: scale(0.97);
+    }
+    .ctrl-btn.gold-accent.pressed, .ctrl-btn.gold-accent:active {
+      background: rgba(245, 192, 74, 0.24);
+      border-color: var(--gold);
+    }
+
+    #hint-strip {
+      padding: 7px 14px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-align: center;
+      white-space: normal;
+    }
+    #hint-strip strong { color: var(--gold); font-weight: 700; }
+
+    /* Title Screen Overlay (over live 3D scene) */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(24px, 6vh, 56px) 20px clamp(28px, 7vh, 64px);
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 48%, rgba(5, 10, 20, 0.12) 0%, rgba(4, 9, 18, 0.72) 100%);
+      transition: opacity 0.35s ease;
+    }
+    #title-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+    .title-head {
+      text-align: center;
+      max-width: 680px;
+    }
+    .title-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.26em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+    .title-main {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 54px);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      line-height: 1.05;
+      color: #ffffff;
+      text-shadow: 0 0 28px rgba(56, 232, 255, 0.35), 0 4px 12px rgba(0,0,0,0.85);
+    }
+    .title-sub {
+      margin: 10px auto 0;
+      max-width: 520px;
+      font-size: clamp(13px, 1.8vw, 16px);
+      color: #c5daf0;
+      line-height: 1.45;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+    }
+    .title-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .primary-cta {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(245, 192, 74, 0.24), rgba(245, 192, 74, 0.10));
+      border: 2px solid var(--gold);
+      color: #fff6dd;
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: 0.18em;
+      padding: 14px 36px;
+      min-height: 52px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 0 28px rgba(245, 192, 74, 0.28), inset 0 0 14px rgba(245, 192, 74, 0.14);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .primary-cta:hover, .primary-cta:focus-visible {
+      transform: translateY(-2px);
+      background: linear-gradient(180deg, rgba(245, 192, 74, 0.38), rgba(245, 192, 74, 0.18));
+      box-shadow: 0 0 36px rgba(245, 192, 74, 0.48);
+      outline: none;
+    }
+    .primary-cta[data-gate="loading"] {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    .title-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 20px;
+      padding: 8px 16px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: #b7d0e8;
+    }
+    .title-legend b { color: var(--cyan); }
+    .title-legend em { color: var(--gold); font-style: normal; }
+
+    /* Spectra Scan Mini-Game Modal (over close-up exoplanet focus shot) */
+    #spectra-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 20px 20px max(24px, var(--safe-bottom));
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease;
+    }
+    #spectra-modal.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .schem-panel.spectra-card {
+      pointer-events: auto;
+      width: min(680px, 94vw);
+      padding: 16px 20px 18px;
+      background: rgba(6, 13, 26, 0.95);
+    }
+    .bottom-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden;
+    }
+    .spectra-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .spectra-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+    }
+    .spectra-target-chem {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: var(--cyan);
+    }
+    #spectra-canvas {
+      display: block;
+      width: 100%;
+      height: 112px;
+      border: 1px solid var(--line);
+      background: #040912;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .spectra-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    #spectra-slider {
+      flex: 1;
+      min-width: 180px;
+      accent-color: var(--gold);
+      height: 28px;
+      cursor: pointer;
+    }
+    .spectra-scan-btn {
+      background: rgba(56, 232, 255, 0.16);
+      border: 1px solid var(--cyan);
+      color: #ffffff;
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.12em;
+      padding: 10px 22px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: background 0.14s, transform 0.1s;
+    }
+    .spectra-scan-btn:hover { background: rgba(56, 232, 255, 0.3); }
+    .spectra-scan-btn:active { transform: scale(0.97); }
+    .spectra-chems {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .chem-chip {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      padding: 4px 10px;
+      border: 1px solid rgba(142, 169, 200, 0.35);
+      color: var(--muted);
+    }
+    .chem-chip.current {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(245, 192, 74, 0.12);
+    }
+    .chem-chip.done {
+      border-color: var(--ok);
+      color: var(--ok);
+      background: rgba(70, 240, 165, 0.12);
+    }
+
+    /* Upgrade Hangar & Game Over Modals */
+    .center-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 26;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 9, 18, 0.84);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.12s ease;
+    }
+    .center-modal.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .schem-panel.modal-box {
+      width: min(720px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      background: rgba(6, 13, 26, 0.95);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .modal-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #ffffff;
+    }
+    .modal-rp {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      color: var(--gold);
+    }
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .upg-card {
+      border: 1px solid var(--line);
+      background: rgba(11, 22, 42, 0.72);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .upg-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.05em;
+    }
+    .upg-lv {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+    .upg-desc {
+      font-size: 13px;
+      color: #bfd3ea;
+      line-height: 1.35;
+    }
+    .upg-btn {
+      width: 100%;
+      min-height: 40px;
+      background: rgba(245, 192, 74, 0.14);
+      border: 1px solid var(--gold);
+      color: #fff6dd;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 8px 10px;
+      transition: background 0.14s;
+    }
+    .upg-btn:hover:not(:disabled) { background: rgba(245, 192, 74, 0.3); }
+    .upg-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      border-color: var(--muted);
+      color: var(--muted);
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    /* Solar Glare Blindness Screen Flash */
+    #glare-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      background: radial-gradient(circle at 50% 50%, rgba(255, 228, 150, 0.55) 0%, rgba(255, 170, 50, 0.25) 55%, rgba(255, 140, 30, 0) 100%);
+      opacity: 0;
+      transition: opacity 0.12s linear;
+    }
+
+    /* Compact responsive adjustments for phones & narrow editor panes */
+    @media (max-width: 860px) {
+      #hud-mission { min-width: 158px; padding: 8px 10px; margin-left: 42px; }
+      #hud-telemetry { min-width: 168px; padding: 8px 10px; }
+      #hint-strip { display: none; }
+      .ctrl-btn { min-width: 60px; min-height: 46px; padding: 6px 8px; font-size: 12px; }
+    }
+    @media (max-height: 460px) {
+      #hud-mission, #hud-telemetry { padding: 6px 9px; }
+      .hud-row, .tele-grid { font-size: 12px; }
+      .ctrl-btn { min-height: 42px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="glare-vignette"></div>
+
+  <!-- Title Screen -->
+  <div id="title-screen">
+    <div class="title-head">
+      <div class="title-kicker">ORBITAL ATTITUDE CONTROL // L = Iω</div>
+      <h1 class="title-main">GYROSCOPE SATELLITE POINTER</h1>
+      <p class="title-sub">
+        Aim a propellantless space telescope at distant exoplanets. Spin the internal reaction wheel for counter-torque, and retract solar wings to cut moment of inertia and whip-turn faster.
+      </p>
+    </div>
+    <div class="title-footer">
+      <button id="btn-start" class="primary-cta" data-gate="loading">INITIALIZING OPTICS...</button>
+      <div class="schem-panel title-legend" id="title-controls-legend">
+        <span><b>A / D</b> Spin Reaction Wheel</span>
+        <span><em>W / S</em> Retract / Extend Solar Wings</span>
+        <span><b>SPACE</b> Stabilize Brake</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-root" class="hud-hidden">
+    <div id="hud-top">
+      <div id="hud-mission" class="schem-panel">
+        <div class="hud-eyebrow">SECTOR <span id="hud-sector">01</span> // TELEMETRY</div>
+        <div class="hud-row">
+          <span>CATALOGED</span>
+          <span class="hud-val cyan" id="hud-cataloged">0 / 2</span>
+        </div>
+        <div class="hud-row">
+          <span>RESEARCH</span>
+          <span class="hud-val gold" id="hud-rp">0 RP</span>
+        </div>
+        <div class="hull-bars" id="hud-hull-bars" aria-label="Hull Integrity"></div>
+      </div>
+
+      <div id="hud-center-status">
+        <div id="target-banner" class="schem-panel">
+          <div id="target-name">KEPLER-442b</div>
+          <div id="target-sub">BEARING 045° · ALIGN BORESIGHT</div>
+          <div class="lock-track"><div id="lock-fill"></div></div>
+        </div>
+        <div id="alert-pill">SOLAR GLARE WARNING</div>
+      </div>
+
+      <div id="hud-telemetry-wrap">
+        <div id="hud-telemetry" class="schem-panel">
+          <div class="eq-badge">
+            <span>L = Iω CONSERVED</span>
+            <span id="tele-l">0.00</span>
+          </div>
+          <div class="tele-grid">
+            <span class="tele-lbl">Inertia (I)</span>
+            <span class="tele-num" id="tele-i">3.30 kg·m²</span>
+            <span class="tele-lbl">Hull (ω)</span>
+            <span class="tele-num" id="tele-w">0.00 rad/s</span>
+            <span class="tele-lbl">Wheel RPM</span>
+            <span class="tele-num" id="tele-rpm">0 RPM</span>
+          </div>
+          <div class="wing-meter">
+            <span>WINGS</span>
+            <div class="wing-track"><div id="wing-bar"></div></div>
+            <span id="tele-wing-pct">50%</span>
+          </div>
+        </div>
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio" aria-label="Toggle Audio">SFX</button>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="btn-wheel-ccw">
+          <span>WHEEL CCW</span>
+          <span class="key-cap">A / ←</span>
+        </button>
+        <button class="ctrl-btn" id="btn-wheel-cw">
+          <span>WHEEL CW</span>
+          <span class="key-cap">D / →</span>
+        </button>
+      </div>
+
+      <div id="hint-strip" class="schem-panel">
+        <strong>TIP:</strong> Retract wings (<strong>W</strong>) to lower <strong>I</strong> &amp; spin faster · Extend (<strong>S</strong>) for fine aiming · <strong>SPACE</strong> stabilizes
+      </div>
+
+      <div class="ctrl-group">
+        <button class="ctrl-btn gold-accent" id="btn-wing-in">
+          <span>RETRACT</span>
+          <span class="key-cap">W / ↑</span>
+        </button>
+        <button class="ctrl-btn gold-accent" id="btn-wing-out">
+          <span>EXTEND</span>
+          <span class="key-cap">S / ↓</span>
+        </button>
+        <button class="ctrl-btn" id="btn-brake">
+          <span>BRAKE</span>
+          <span class="key-cap">SPACE</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spectra Scan Mini-Game -->
+  <div id="spectra-modal">
+    <div class="schem-panel spectra-card">
+      <div class="spectra-head">
+        <div class="spectra-title" id="spectra-planet-title">SPECTRA SCAN // KEPLER-442b</div>
+        <div class="spectra-target-chem" id="spectra-prompt">ALIGN TUNER WITH DARK ABSORPTION BAND</div>
+      </div>
+      <canvas id="spectra-canvas" width="640" height="112"></canvas>
+      <div class="spectra-controls">
+        <input id="spectra-slider" type="range" min="0" max="1000" value="500" aria-label="Wavelength Tuner">
+        <button id="btn-spectra-capture" class="spectra-scan-btn">CAPTURE BAND [SPACE]</button>
+      </div>
+      <div class="spectra-chems" id="spectra-chems"></div>
+    </div>
+  </div>
+
+  <!-- Upgrade Bay Modal -->
+  <div id="upgrade-modal" class="center-modal">
+    <div class="schem-panel modal-box">
+      <div class="modal-header">
+        <div class="modal-title" id="upgrade-title">SECTOR COMPLETE // ATTITUDE UPGRADES</div>
+        <div class="modal-rp" id="upgrade-rp">150 RP AVAILABLE</div>
+      </div>
+      <div class="upgrade-grid" id="upgrade-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-next-sector" class="primary-cta">NEXT SECTOR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="center-modal">
+    <div class="schem-panel modal-box">
+      <div class="modal-header">
+        <div class="modal-title">HULL INTEGRITY CRITICAL</div>
+        <div class="modal-rp" id="gameover-score">SCORE: 0</div>
+      </div>
+      <p style="color:#c5daf0; font-size:15px; line-height:1.5; margin:0 0 18px;" id="gameover-summary">
+        Orbital debris damaged the telescope optics. Mission telemetry archived.
+      </p>
+      <div class="modal-actions">
+        <button id="btn-restart" class="primary-cta">RELAUNCH MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

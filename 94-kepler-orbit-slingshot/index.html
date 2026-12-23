@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Kepler Orbit Slingshot</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070B1E;
+      --bg-panel: rgba(11, 18, 44, 0.84);
+      --bg-panel-solid: #0D1433;
+      --border-cyan: rgba(56, 217, 245, 0.42);
+      --border-gold: rgba(251, 191, 36, 0.5);
+      --cyan: #38D9F5;
+      --cyan-bright: #7CEBFF;
+      --gold: #FBBF24;
+      --gold-soft: #FDE68A;
+      --emerald: #34D399;
+      --coral: #FB7185;
+      --text-main: #EBF4FF;
+      --text-dim: #93A8D4;
+      --font-display: 'ChakraPetch', sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic HUD Overlay */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .plate {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(3, 6, 20, 0.65), inset 0 1px 0 rgba(124, 235, 255, 0.12);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    /* Mission Header + Objectives (Top Left) */
+    #mission-panel {
+      padding: 8px 12px;
+      max-width: 340px;
+      pointer-events: auto;
+    }
+
+    .mission-kicker {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .mission-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      line-height: 1.15;
+      color: var(--text-main);
+      margin: 2px 0 6px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    }
+
+    .moon-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .moon-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(147, 168, 212, 0.35);
+      background: rgba(13, 20, 51, 0.75);
+      color: var(--text-dim);
+      transition: all 0.25s ease;
+    }
+
+    .moon-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 6px var(--gold);
+    }
+
+    .moon-badge.captured {
+      border-color: rgba(52, 211, 153, 0.75);
+      background: rgba(16, 65, 55, 0.65);
+      color: #A7F3D0;
+    }
+
+    .moon-badge.captured .dot {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    /* Solar Flare Banner (Top Center) */
+    #flare-banner {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 113, 133, 0.75);
+      background: rgba(65, 16, 36, 0.88);
+      color: #FFE4E6;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 0 0 18px rgba(251, 113, 133, 0.35);
+      animation: pulseFlare 0.7s ease-in-out infinite alternate;
+    }
+
+    #flare-banner.visible {
+      display: inline-flex;
+    }
+
+    @keyframes pulseFlare {
+      from { transform: scale(1); opacity: 0.9; }
+      to { transform: scale(1.03); opacity: 1; }
+    }
+
+    /* Top Right Utility Buttons */
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--text-main);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 7px;
+      padding: 8px 11px;
+      min-height: 36px;
+      min-width: 36px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      background: rgba(56, 217, 245, 0.2);
+      border-color: var(--cyan-bright);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Bottom Left Telemetry Panel */
+    #telemetry-panel {
+      padding: 9px 12px;
+      min-width: 230px;
+      max-width: 280px;
+      pointer-events: auto;
+    }
+
+    .fuel-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .fuel-bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-bottom: 8px;
+      border: 1px solid rgba(56, 217, 245, 0.25);
+    }
+
+    .fuel-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #0EA5E9, #38D9F5, #FBBF24);
+      transition: width 0.12s linear;
+    }
+
+    .fuel-bar-fill.low {
+      background: linear-gradient(90deg, #E11D48, #FB7185);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 10px;
+      font-size: 11px;
+    }
+
+    .tel-cell {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      color: var(--text-dim);
+    }
+
+    .tel-val {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .tel-val.cyan { color: var(--cyan-bright); }
+    .tel-val.gold { color: var(--gold-soft); }
+
+    /* Bottom Center Time Warp Bar */
+    #warp-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      pointer-events: auto;
+    }
+
+    .control-hint {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      text-align: center;
+    }
+
+    .warp-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+    }
+
+    .warp-btn {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 7px 11px;
+      min-height: 36px;
+      min-width: 42px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .warp-btn:hover {
+      color: var(--text-main);
+      background: rgba(56, 217, 245, 0.12);
+    }
+
+    .warp-btn.active {
+      color: #070B1E;
+      background: var(--cyan);
+      border-color: var(--cyan-bright);
+      box-shadow: 0 0 12px rgba(56, 217, 245, 0.45);
+    }
+
+    /* Bottom Right Quick-Burn Pad */
+    #burn-panel {
+      padding: 8px 10px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .burn-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .burn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .burn-btn {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: var(--text-main);
+      background: rgba(20, 32, 74, 0.9);
+      border: 1px solid rgba(56, 217, 245, 0.38);
+      border-radius: 6px;
+      padding: 7px 9px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .burn-btn:hover, .burn-btn:focus-visible {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.2);
+      color: var(--gold-soft);
+      outline: none;
+    }
+
+    .burn-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Fullscreen Overlays (Title, Debrief/Upgrades, GameOver, Help) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at 50% 45%, rgba(7, 11, 30, 0.45) 0%, rgba(5, 8, 22, 0.82) 100%);
+      pointer-events: auto;
+    }
+
+    .overlay-backdrop.visible {
+      display: flex;
+    }
+
+    .star-card {
+      width: min(560px, 100%);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: rgba(10, 16, 40, 0.92);
+      border: 1px solid rgba(56, 217, 245, 0.55);
+      border-radius: 12px;
+      padding: 24px 26px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75), 0 0 35px rgba(56, 217, 245, 0.14);
+      text-align: center;
+    }
+
+    /* Title screen keeps live animated star chart very visible */
+    #title-overlay {
+      background: radial-gradient(circle at 50% 50%, rgba(7, 11, 30, 0.18) 0%, rgba(7, 11, 30, 0.72) 100%);
+    }
+
+    .title-card {
+      width: min(520px, 100%);
+      background: rgba(8, 13, 34, 0.78);
+      border: 1px solid rgba(56, 217, 245, 0.55);
+      border-radius: 14px;
+      padding: 28px 28px 24px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(56, 217, 245, 0.18);
+      text-align: center;
+    }
+
+    .eyebrow {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    h1.game-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.05;
+      margin: 0 0 10px;
+      color: #F0F9FF;
+      text-shadow: 0 0 22px rgba(56, 217, 245, 0.55);
+      letter-spacing: 0.04em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-dim);
+      margin: 0 auto 18px;
+      max-width: 420px;
+    }
+
+    .law-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .law-pill {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 217, 245, 0.12);
+      border: 1px solid rgba(56, 217, 245, 0.32);
+      color: var(--cyan-bright);
+    }
+
+    .primary-btn {
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #060A1B;
+      background: linear-gradient(135deg, #38D9F5 0%, #7CEBFF 50%, #FBBF24 100%);
+      border: none;
+      border-radius: 8px;
+      padding: 13px 28px;
+      min-height: 46px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(56, 217, 245, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .primary-btn:hover, .primary-btn:focus-visible {
+      transform: translateY(-1px) scale(1.02);
+      box-shadow: 0 0 30px rgba(251, 191, 36, 0.55);
+      outline: none;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+      background: rgba(56, 217, 245, 0.12);
+      border: 1px solid var(--border-cyan);
+      border-radius: 8px;
+      padding: 10px 18px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(56, 217, 245, 0.24);
+    }
+
+    /* Upgrade Bay */
+    .credits-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--gold-soft);
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid var(--border-gold);
+      border-radius: 999px;
+      padding: 5px 14px;
+      margin: 8px 0 14px;
+    }
+
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .upgrade-card {
+      background: rgba(15, 24, 58, 0.9);
+      border: 1px solid rgba(56, 217, 245, 0.35);
+      border-radius: 9px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .upgrade-name {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--cyan-bright);
+      margin-bottom: 3px;
+    }
+
+    .upgrade-desc {
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-dim);
+    }
+
+    .upgrade-lvl {
+      font-size: 11px;
+      color: var(--gold-soft);
+    }
+
+    .upgrade-buy-btn {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: #070B1E;
+      background: var(--gold);
+      border: none;
+      border-radius: 6px;
+      padding: 7px 10px;
+      min-height: 36px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .upgrade-buy-btn:disabled {
+      background: rgba(147, 168, 212, 0.25);
+      color: var(--text-dim);
+      cursor: not-allowed;
+    }
+
+    .stats-strip {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 10px 0 14px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .stats-strip strong {
+      color: var(--text-main);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    /* Responsive Phone & Narrow Editor Layout */
+    @media (max-width: 860px) {
+      #ui-layer {
+        padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      }
+      #mission-panel {
+        margin-left: 44px; /* clear host Play menu button on phones */
+        padding: 6px 9px;
+        max-width: 240px;
+      }
+      .mission-title { font-size: 14px; margin-bottom: 4px; }
+      #telemetry-panel {
+        min-width: 175px;
+        padding: 6px 9px;
+      }
+      .telemetry-grid { font-size: 10px; gap: 2px 6px; }
+      .control-hint { display: none; }
+      .warp-btn { padding: 6px 8px; min-width: 36px; min-height: 36px; font-size: 11px; }
+      .burn-btn { padding: 6px 7px; font-size: 10px; min-height: 36px; }
+      .upgrade-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-height: 450px) {
+      #mission-panel { max-width: 220px; padding: 5px 8px; }
+      .mission-kicker { display: none; }
+      .mission-title { font-size: 13px; margin: 0 0 3px; }
+      #telemetry-panel { padding: 5px 8px; min-width: 165px; }
+      .fuel-bar-track { margin-bottom: 4px; height: 6px; }
+      .title-card { padding: 16px 20px; }
+      .law-pills { margin-bottom: 12px; }
+      .subtitle { margin-bottom: 12px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Diegetic Star-Chart HUD -->
+  <div id="ui-layer" style="display: none;">
+    <div class="hud-top">
+      <div id="mission-panel" class="plate">
+        <div class="mission-kicker" id="hud-mission-kicker">MISSION 01</div>
+        <div class="mission-title" id="hud-mission-title">Elliptical Insertion</div>
+        <div class="moon-badges" id="hud-moon-badges"></div>
+      </div>
+
+      <div id="flare-banner">
+        <span>☀</span>
+        <span id="flare-banner-text">SOLAR FLARE INCOMING</span>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-help" title="Orbital Laws Guide">?</button>
+        <button class="icon-btn" id="btn-mute" title="Toggle Audio">SFX ON</button>
+        <button class="icon-btn" id="btn-reset" title="Reset Mission (R)">RESET</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="telemetry-panel" class="plate">
+        <div class="fuel-row">
+          <span>PROPELLANT</span>
+          <span id="hud-fuel-pct">100%</span>
+        </div>
+        <div class="fuel-bar-track">
+          <div class="fuel-bar-fill" id="hud-fuel-bar"></div>
+        </div>
+        <div class="telemetry-grid">
+          <div class="tel-cell"><span>Pe</span><span class="tel-val cyan" id="hud-pe">--</span></div>
+          <div class="tel-cell"><span>Ap</span><span class="tel-val gold" id="hud-ap">--</span></div>
+          <div class="tel-cell"><span>Period T</span><span class="tel-val" id="hud-period">--</span></div>
+          <div class="tel-cell"><span>dA/dt</span><span class="tel-val cyan" id="hud-sweep">--</span></div>
+        </div>
+      </div>
+
+      <div id="warp-panel">
+        <div class="control-hint" id="hud-control-hint">Drag from probe to plot Δv burn • 1/2/3 Warp • Space Pause</div>
+        <div class="warp-group plate">
+          <button class="warp-btn" data-warp="0" id="warp-0">PAUSE</button>
+          <button class="warp-btn active" data-warp="1" id="warp-1">1×</button>
+          <button class="warp-btn" data-warp="2" id="warp-2">2×</button>
+          <button class="warp-btn" data-warp="4" id="warp-4">4×</button>
+        </div>
+      </div>
+
+      <div id="burn-panel" class="plate">
+        <div class="burn-header">
+          <span>Δv Burn Pad</span>
+          <span id="hud-burn-cost">-8%</span>
+        </div>
+        <div class="burn-grid">
+          <button class="burn-btn" data-burn="prograde" id="burn-pro">PROGRADE</button>
+          <button class="burn-btn" data-burn="retrograde" id="burn-retro">RETRO</button>
+          <button class="burn-btn" data-burn="radialOut" id="burn-rad-out">RADIAL +</button>
+          <button class="burn-btn" data-burn="radialIn" id="burn-rad-in">RADIAL -</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay (Rendered over live animated orbital chart) -->
+  <div id="title-overlay" class="overlay-backdrop visible">
+    <div class="title-card">
+      <div class="eyebrow">ASTRODYNAMIC MISSION CONTROL</div>
+      <h1 class="game-title">KEPLER ORBIT SLINGSHOT</h1>
+      <p class="subtitle">
+        Plot Δv burns under real inverse-square gravity, sweep equal areas in equal times, and photograph target moons before propellant runs dry.
+      </p>
+      <div class="law-pills">
+        <span class="law-pill">F = Gm₁m₂ / r²</span>
+        <span class="law-pill">Equal Areas (dA/dt)</span>
+        <span class="law-pill">Period T ∝ a^(3/2)</span>
+      </div>
+      <div class="modal-actions">
+        <button class="primary-btn" id="btn-start-game">LAUNCH MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Complete & Thruster Upgrade Bay -->
+  <div id="debrief-overlay" class="overlay-backdrop">
+    <div class="star-card">
+      <div class="eyebrow" id="debrief-kicker">ORBITAL SURVEY COMPLETE</div>
+      <h2 class="game-title" style="font-size: 28px; margin-bottom: 6px;" id="debrief-title">MISSION CLEARED</h2>
+      <div class="stats-strip" id="debrief-stats"></div>
+      <div class="credits-banner">
+        <span>TELEMETRY CREDITS:</span>
+        <strong id="debrief-credits">0</strong>
+      </div>
+      <div class="upgrade-grid" id="upgrade-grid"></div>
+      <div class="modal-actions">
+        <button class="secondary-btn" id="btn-replay-mission">REPLAY</button>
+        <button class="primary-btn" id="btn-next-mission">NEXT MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Failed Overlay -->
+  <div id="gameover-overlay" class="overlay-backdrop">
+    <div class="star-card" style="max-width: 440px;">
+      <div class="eyebrow" style="color: var(--coral);">TELEMETRY LOST</div>
+      <h2 class="game-title" style="font-size: 28px; margin-bottom: 8px;" id="gameover-title">ORBIT COMPROMISED</h2>
+      <p class="subtitle" id="gameover-reason">Propellant depleted before all target moons were photographed.</p>
+      <div class="modal-actions">
+        <button class="primary-btn" id="btn-retry-mission">RETRY MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Orbital Laws Quick Reference Overlay -->
+  <div id="help-overlay" class="overlay-backdrop">
+    <div class="star-card" style="max-width: 490px; text-align: left;">
+      <div class="eyebrow" style="text-align: center;">ASTRODYNAMIC BRIEFING</div>
+      <h2 class="game-title" style="font-size: 24px; text-align: center; margin-bottom: 12px;">KEPLER'S LAWS &amp; CONTROLS</h2>
+      <p style="font-size: 12px; line-height: 1.55; color: var(--text-dim); margin: 0 0 10px;">
+        <strong style="color: var(--cyan-bright);">1. Slingshot Burns:</strong> Drag anywhere on the chart (or press Prograde / Retro / Radial) to fire a Δv impulse. Watch the glowing golden preview ellipse before releasing.
+      </p>
+      <p style="font-size: 12px; line-height: 1.55; color: var(--text-dim); margin: 0 0 10px;">
+        <strong style="color: var(--gold-soft);">2. Equal Areas (Kepler's 2nd Law):</strong> Shaded wedges sweep equal orbital area in equal time — wide &amp; fast at periapsis (Pe), narrow &amp; slow at apoapsis (Ap).
+      </p>
+      <p style="font-size: 12px; line-height: 1.55; color: var(--text-dim); margin: 0 0 10px;">
+        <strong style="color: var(--emerald);">3. Hohmann Timing (Kepler's 3rd Law):</strong> Orbital period scales as T ∝ a^(3/2). Lower your orbit to catch up to a moon ahead, or raise it to let a moon catch up to you!
+      </p>
+      <p style="font-size: 12px; line-height: 1.55; color: var(--text-dim); margin: 0 0 16px;">
+        <strong style="color: var(--coral);">4. Solar Flares:</strong> Watch for incoming flare warnings and fire quick correction burns to stay on target.
+      </p>
+      <div class="modal-actions">
+        <button class="primary-btn" id="btn-close-help">RESUME CHART</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
