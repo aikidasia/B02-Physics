@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/charge_node.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/charge_pos.png" id="2_tex"]
+
+[node name="ChargeNode" type="Node2D" groups=["pf_entity"]]
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.195, 0.195)
+texture = ExtResource("2_tex")

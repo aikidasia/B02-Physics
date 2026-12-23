@@ -1,0 +1,100 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/title_screen.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/circuit_board.png" id="2_bg"]
+[ext_resource type="Script" path="res://scripts/vector_field.gd" id="3_vf"]
+[ext_resource type="Texture2D" path="res://assets/sprites/charge_pos.png" id="4_pos"]
+[ext_resource type="Texture2D" path="res://assets/sprites/charge_neg.png" id="5_neg"]
+
+[node name="TitleScreen" type="Node2D" groups=["pf_scene"]]
+script = ExtResource("1_script")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+
+[node name="Background" type="Sprite2D" parent="."]
+position = Vector2(640, 360)
+scale = Vector2(1.08, 1.08)
+texture = ExtResource("2_bg")
+
+[node name="DemoVectorField" type="Node2D" parent="."]
+script = ExtResource("3_vf")
+
+[node name="DemoCharges" type="Node2D" parent="."]
+
+[node name="PosDeco" type="Sprite2D" parent="DemoCharges"]
+position = Vector2(210, 360)
+scale = Vector2(0.28, 0.28)
+texture = ExtResource("4_pos")
+
+[node name="NegDeco" type="Sprite2D" parent="DemoCharges"]
+position = Vector2(1070, 360)
+scale = Vector2(0.28, 0.28)
+texture = ExtResource("5_neg")
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="MarginContainer" type="MarginContainer" parent="UILayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="CenterBox" type="CenterContainer" parent="UILayer/MarginContainer"]
+layout_mode = 2
+
+[node name="Card" type="PanelContainer" parent="UILayer/MarginContainer/CenterBox"]
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="UILayer/MarginContainer/CenterBox/Card"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="UILayer/MarginContainer/CenterBox/Card/VBox"]
+layout_mode = 2
+text = "STATIC CHARGE SLINGSHOT"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SubtitleLabel" type="Label" parent="UILayer/MarginContainer/CenterBox/Card/VBox"]
+layout_mode = 2
+text = "Curve a tiny positive micro-spark around insulating walls into the collector using fixed point charges."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="FormulaLabel" type="Label" parent="UILayer/MarginContainer/CenterBox/Card/VBox"]
+layout_mode = 2
+text = "Coulomb's Law:  F = k · q1 · q2 / r²   |   Like Repels (+)  ·  Opposite Attracts (-)"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="PlayRow" type="HBoxContainer" parent="UILayer/MarginContainer/CenterBox/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="PlayButton" type="Button" parent="UILayer/MarginContainer/CenterBox/Card/VBox/PlayRow"]
+layout_mode = 2
+text = "PLAY"
+
+[node name="MuteButton" type="Button" parent="UILayer/MarginContainer/CenterBox/Card/VBox/PlayRow"]
+layout_mode = 2
+text = "SFX: ON"
+
+[node name="LevelRow" type="HBoxContainer" parent="UILayer/MarginContainer/CenterBox/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="TipLabel" type="Label" parent="UILayer/MarginContainer/CenterBox/Card/VBox"]
+layout_mode = 2
+text = "Click grid cells to toggle charges, then press Space or Launch!"
+horizontal_alignment = 1
+autowrap_mode = 2

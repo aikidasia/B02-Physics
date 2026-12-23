@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mirror_piece.gd" id="1_script"]
+
+[node name="MirrorPiece" type="Node2D" groups=["pf_entity"]]
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+centered = true

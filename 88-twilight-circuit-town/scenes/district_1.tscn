@@ -1,0 +1,64 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/district_controller.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://scenes/building_node.tscn" id="2_bldg"]
+[ext_resource type="PackedScene" path="res://scenes/electrician.tscn" id="3_elec"]
+[ext_resource type="PackedScene" path="res://scenes/parrot_npc.tscn" id="4_parrot"]
+[ext_resource type="PackedScene" path="res://scenes/tree_prop.tscn" id="5_tree"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6_hud"]
+
+[node name="District1" type="Node2D" groups=["pf_scene"]]
+script = ExtResource("1_ctrl")
+district_number = 1
+district_title = "District 1: Maple Lane"
+district_summary = "Wonderful work! Wiring independent PARALLEL branches gave every shop and streetlight the full 12V without dimming."
+grid_size = Vector2i(7, 7)
+max_current = 16.0
+enable_burnouts = false
+enable_fog = false
+
+[node name="BatteryBank" parent="." instance=ExtResource("2_bldg")]
+kind = "battery"
+grid_cell = Vector2i(1, 1)
+display_name = "12V Battery"
+
+[node name="BakeryShop" parent="." instance=ExtResource("2_bldg")]
+kind = "shop"
+grid_cell = Vector2i(4, 1)
+display_name = "Bakery"
+resistance = 3.0
+min_voltage = 10.0
+
+[node name="Bookshop" parent="." instance=ExtResource("2_bldg")]
+kind = "shop"
+grid_cell = Vector2i(1, 4)
+display_name = "Bookshop"
+resistance = 3.0
+min_voltage = 10.0
+
+[node name="CornerCafe" parent="." instance=ExtResource("2_bldg")]
+kind = "shop"
+grid_cell = Vector2i(5, 4)
+display_name = "Corner Cafe"
+resistance = 3.0
+min_voltage = 10.0
+
+[node name="OakStreetlight" parent="." instance=ExtResource("2_bldg")]
+kind = "streetlight"
+grid_cell = Vector2i(3, 5)
+display_name = "Oak Lamp"
+resistance = 6.0
+min_voltage = 10.0
+
+[node name="Tree1" parent="." instance=ExtResource("5_tree")]
+grid_cell = Vector2i(3, 2)
+
+[node name="Tree2" parent="." instance=ExtResource("5_tree")]
+grid_cell = Vector2i(5, 1)
+
+[node name="MayorParrot" parent="." instance=ExtResource("4_parrot")]
+grid_cell = Vector2i(0, 2)
+
+[node name="Electrician" parent="." instance=ExtResource("3_elec")]
+
+[node name="GameHUD" parent="." instance=ExtResource("6_hud")]

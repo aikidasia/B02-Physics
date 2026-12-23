@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/beam_renderer.gd" id="2_beam"]
+
+[node name="Main" type="Node2D" groups=["pf_scene"]]
+script = ExtResource("1_main")
+
+[node name="BackgroundSprite" type="Sprite2D" parent="."]
+z_index = -10
+centered = true
+
+[node name="BoardOverlay" type="Node2D" parent="."]
+z_index = -2
+
+[node name="ChamberEntities" type="Node2D" parent="."]
+
+[node name="WallsLayer" type="Node2D" parent="ChamberEntities"]
+
+[node name="PropsLayer" type="Node2D" parent="ChamberEntities"]
+
+[node name="BeaconsLayer" type="Node2D" parent="ChamberEntities"]
+z_index = 1
+
+[node name="MirrorsLayer" type="Node2D" parent="ChamberEntities"]
+z_index = 2
+
+[node name="WispsLayer" type="Node2D" parent="ChamberEntities"]
+z_index = 3
+
+[node name="ExplorerSprite" type="Sprite2D" parent="ChamberEntities" groups=["pf_entity"]]
+z_index = 4
+centered = true
+
+[node name="BeamRenderer" type="Node2D" parent="."]
+z_index = 5
+script = ExtResource("2_beam")

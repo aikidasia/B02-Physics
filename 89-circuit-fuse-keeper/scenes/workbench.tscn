@@ -1,0 +1,457 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/workbench.gd" id="1_wb"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/workbench_bg.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/breadboard_base.png" id="3_bb"]
+[ext_resource type="Texture2D" path="res://assets/sprites/power_supply.png" id="4_psu"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fuse_intact.png" id="5_fuse"]
+[ext_resource type="Texture2D" path="res://assets/sprites/led_component.png" id="6_led"]
+[ext_resource type="Texture2D" path="res://assets/sprites/dc_motor.png" id="7_motor"]
+[ext_resource type="Texture2D" path="res://assets/sprites/motor_fan.png" id="8_fan"]
+[ext_resource type="Texture2D" path="res://assets/sprites/heater_coil.png" id="9_heater"]
+[ext_resource type="Texture2D" path="res://assets/sprites/test_probe.png" id="10_probe"]
+[ext_resource type="Script" path="res://scripts/circuit_canvas.gd" id="11_canvas"]
+
+[node name="Workbench" type="Node2D" groups=["pf_scene"]]
+script = ExtResource("1_wb")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+
+[node name="WorkbenchBg" type="Sprite2D" parent="."]
+position = Vector2(640, 360)
+scale = Vector2(1.12, 1.12)
+texture = ExtResource("2_bg")
+
+[node name="Breadboard" type="Sprite2D" parent="." groups=["pf_entity"]]
+position = Vector2(595, 355)
+scale = Vector2(1.23, 1.23)
+texture = ExtResource("3_bb")
+
+[node name="PowerSupply" type="Node2D" parent="." groups=["pf_entity"]]
+position = Vector2(150, 355)
+
+[node name="Sprite" type="Sprite2D" parent="PowerSupply"]
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("4_psu")
+
+[node name="VoltageLabel" type="Label" parent="PowerSupply"]
+offset_left = -74.0
+offset_top = -54.0
+offset_right = -4.0
+offset_bottom = 44.0
+text = "5.0 V"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StatusLed" type="ColorRect" parent="PowerSupply"]
+offset_left = 26.0
+offset_top = 18.0
+offset_right = 40.0
+offset_bottom = 32.0
+color = Color(0.2, 0.95, 0.45, 1)
+
+[node name="CircuitCanvas" type="Node2D" parent="."]
+script = ExtResource("11_canvas")
+
+[node name="GlassFuse" type="Node2D" parent="." groups=["pf_entity"]]
+position = Vector2(368, 222)
+
+[node name="HeatGlow" type="ColorRect" parent="GlassFuse"]
+visible = false
+offset_left = -52.0
+offset_top = -18.0
+offset_right = 52.0
+offset_bottom = 18.0
+color = Color(1, 0.45, 0.1, 0.55)
+
+[node name="Sprite" type="Sprite2D" parent="GlassFuse"]
+scale = Vector2(0.41, 0.41)
+texture = ExtResource("5_fuse")
+
+[node name="RatingLabel" type="Label" parent="GlassFuse"]
+offset_left = -64.0
+offset_top = 24.0
+offset_right = 64.0
+offset_bottom = 44.0
+text = "FUSE 35 mA"
+horizontal_alignment = 1
+
+[node name="LoadInstrument" type="Node2D" parent="." groups=["pf_entity"]]
+position = Vector2(822, 355)
+
+[node name="LoadGlow" type="Node2D" parent="LoadInstrument"]
+
+[node name="LedSprite" type="Sprite2D" parent="LoadInstrument"]
+visible = false
+scale = Vector2(0.46, 0.46)
+texture = ExtResource("6_led")
+
+[node name="MotorSprite" type="Sprite2D" parent="LoadInstrument"]
+visible = false
+scale = Vector2(0.46, 0.46)
+texture = ExtResource("7_motor")
+
+[node name="MotorFan" type="Sprite2D" parent="LoadInstrument"]
+visible = false
+position = Vector2(3, -1)
+scale = Vector2(0.36, 0.36)
+texture = ExtResource("8_fan")
+
+[node name="HeaterSprite" type="Sprite2D" parent="LoadInstrument"]
+visible = false
+scale = Vector2(0.48, 0.48)
+texture = ExtResource("9_heater")
+
+[node name="LoadTitle" type="Label" parent="LoadInstrument"]
+offset_left = -74.0
+offset_top = 56.0
+offset_right = 74.0
+offset_bottom = 96.0
+text = "Red Lab LED
+20 Ω"
+horizontal_alignment = 1
+
+[node name="SlotsRoot" type="Node2D" parent="."]
+
+[node name="TestProbeCursor" type="Sprite2D" parent="."]
+visible = false
+z_index = 40
+scale = Vector2(0.36, 0.36)
+texture = ExtResource("10_probe")
+offset = Vector2(118, 118)
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="HUDRoot" type="Control" parent="HUDLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SafeMargin" type="MarginContainer" parent="HUDLayer/HUDRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="MainVBox" type="VBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="PanelContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox"]
+layout_mode = 2
+
+[node name="TopHBox" type="HBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LevelInfo" type="VBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="LevelTitle" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/LevelInfo"]
+layout_mode = 2
+text = "Level 1: First Light"
+
+[node name="ConceptLabel" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/LevelInfo"]
+layout_mode = 2
+text = "Ohm's Law: I = V / R_eq"
+
+[node name="MetersRow" type="HBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="AmmeterBox" type="VBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/MetersRow"]
+custom_minimum_size = Vector2(145, 0)
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Title" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/MetersRow/AmmeterBox"]
+layout_mode = 2
+text = "AMMETER (I)"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/MetersRow/AmmeterBox"]
+layout_mode = 2
+text = "0.0 mA"
+horizontal_alignment = 1
+
+[node name="ReqBox" type="VBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/MetersRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Title" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/MetersRow/ReqBox"]
+layout_mode = 2
+text = "TOTAL R_eq"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/MetersRow/ReqBox"]
+layout_mode = 2
+text = "OPEN"
+horizontal_alignment = 1
+
+[node name="PowerBox" type="VBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/MetersRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Title" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/MetersRow/PowerBox"]
+layout_mode = 2
+text = "LOAD POWER"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/MetersRow/PowerBox"]
+layout_mode = 2
+text = "0 mW"
+horizontal_alignment = 1
+
+[node name="ActionButtons" type="HBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PowerBtn" type="Button" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/ActionButtons"]
+custom_minimum_size = Vector2(88, 42)
+layout_mode = 2
+text = "PWR: ON"
+
+[node name="FuseBtn" type="Button" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/ActionButtons"]
+custom_minimum_size = Vector2(118, 42)
+layout_mode = 2
+text = "FUSE OK"
+
+[node name="ProbeBtn" type="Button" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/ActionButtons"]
+custom_minimum_size = Vector2(96, 42)
+layout_mode = 2
+text = "PROBE [P]"
+
+[node name="HelpBtn" type="Button" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/ActionButtons"]
+custom_minimum_size = Vector2(46, 42)
+layout_mode = 2
+text = "?"
+
+[node name="MuteBtn" type="Button" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/ActionButtons"]
+custom_minimum_size = Vector2(54, 42)
+layout_mode = 2
+text = "SFX"
+
+[node name="MenuBtn" type="Button" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/TopBar/TopHBox/ActionButtons"]
+custom_minimum_size = Vector2(68, 42)
+layout_mode = 2
+text = "MENU"
+
+[node name="MiddleArea" type="HBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="PlaySpacer" type="Control" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="RightDock" type="VBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea"]
+custom_minimum_size = Vector2(288, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TargetPanel" type="PanelContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock"]
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/TargetPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/TargetPanel/VBox"]
+layout_mode = 2
+text = "INSTRUMENT TARGET"
+
+[node name="TargetRange" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/TargetPanel/VBox"]
+layout_mode = 2
+text = "18.0 – 25.0 mA"
+
+[node name="FuseSpec" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/TargetPanel/VBox"]
+layout_mode = 2
+text = "Fuse: 35 mA  •  Res Max: 0.25 W"
+
+[node name="StatusBanner" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/TargetPanel/VBox"]
+layout_mode = 2
+text = "OPEN CIRCUIT — PLACE RESISTORS"
+autowrap_mode = 3
+
+[node name="HoldBar" type="ProgressBar" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/TargetPanel/VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+max_value = 100.0
+show_percentage = false
+
+[node name="ProbePanel" type="PanelContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="VBox" type="VBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/ProbePanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/ProbePanel/VBox"]
+layout_mode = 2
+text = "MULTIMETER PROBE"
+
+[node name="ComponentName" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/ProbePanel/VBox"]
+layout_mode = 2
+text = "Hover any component"
+autowrap_mode = 3
+
+[node name="ReadoutText" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/ProbePanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Use Probe [P] or hover slots to inspect live Voltage, Current, Power & Thermal Drift."
+autowrap_mode = 3
+
+[node name="HintLabel" type="Label" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/MiddleArea/RightDock/ProbePanel/VBox"]
+layout_mode = 2
+text = "Hint: I = V / R_eq"
+autowrap_mode = 3
+
+[node name="BottomTray" type="PanelContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox"]
+layout_mode = 2
+
+[node name="TrayHBox" type="HBoxContainer" parent="HUDLayer/HUDRoot/SafeMargin/MainVBox/BottomTray"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 20
+
+[node name="ClearOverlay" type="ColorRect" parent="ModalLayer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.06, 0.09, 0.78)
+
+[node name="Center" type="CenterContainer" parent="ModalLayer/ClearOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="ModalLayer/ClearOverlay/Center"]
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="ModalLayer/ClearOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="ModalLayer/ClearOverlay/Center/Card/VBox"]
+layout_mode = 2
+text = "CIRCUIT STABILIZED!"
+horizontal_alignment = 1
+
+[node name="Summary" type="Label" parent="ModalLayer/ClearOverlay/Center/Card/VBox"]
+layout_mode = 2
+text = "Lab instrument powered safely."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Stats" type="Label" parent="ModalLayer/ClearOverlay/Center/Card/VBox"]
+layout_mode = 2
+text = "V = 5.0V  |  R_eq = 240 Ω  |  I = 20.8 mA  |  P_load = 8.7 mW"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BtnRow" type="HBoxContainer" parent="ModalLayer/ClearOverlay/Center/Card/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="NextBtn" type="Button" parent="ModalLayer/ClearOverlay/Center/Card/VBox/BtnRow"]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+text = "NEXT LEVEL"
+
+[node name="ReplayBtn" type="Button" parent="ModalLayer/ClearOverlay/Center/Card/VBox/BtnRow"]
+custom_minimum_size = Vector2(130, 48)
+layout_mode = 2
+text = "REPLAY"
+
+[node name="MenuBtn" type="Button" parent="ModalLayer/ClearOverlay/Center/Card/VBox/BtnRow"]
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+text = "MENU"
+
+[node name="HelpOverlay" type="ColorRect" parent="ModalLayer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.06, 0.09, 0.78)
+
+[node name="Center" type="CenterContainer" parent="ModalLayer/HelpOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="ModalLayer/HelpOverlay/Center"]
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="ModalLayer/HelpOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="ModalLayer/HelpOverlay/Center/Card/VBox"]
+layout_mode = 2
+text = "OHM'S LAW & POWER LAB GUIDE"
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="ModalLayer/HelpOverlay/Center/Card/VBox"]
+layout_mode = 2
+text = "• Ohm's Law: I = V / R_total  (where R_total = R_network + R_load)
+• Series Resistors add: R_eq = R1 + R2
+• Parallel Resistors split current: 1/R_eq = 1/R1 + 1/R2
+• Power Dissipation: P = I × V = I² × R
+• Glass Fuse: Blows instantly if total current I exceeds the fuse rating!
+• Thermal Overload: If a resistor exceeds its wattage rating, it heats up, drifts in value, emits smoke, and trips offline. Use parallel branches to share heat!
+• Controls: Click or drag resistors onto breadboard slots. Toggle PROBE [P] to inspect live voltage drop, current, power, and temperature on any component."
+autowrap_mode = 3
+
+[node name="LevelHint" type="Label" parent="ModalLayer/HelpOverlay/Center/Card/VBox"]
+layout_mode = 2
+text = "Level Hint"
+autowrap_mode = 3
+
+[node name="CloseBtn" type="Button" parent="ModalLayer/HelpOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "RESUME BENCH"

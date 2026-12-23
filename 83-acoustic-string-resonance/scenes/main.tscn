@@ -1,0 +1,148 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/workshop_table.png" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/instrument.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/glass_lock.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/workshop_ambience.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6"]
+
+[node name="Main" type="Node2D" groups=["pf_scene"]]
+script = ExtResource("1")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+
+[node name="Background" type="Sprite2D" parent="."]
+position = Vector2(640, 360)
+scale = Vector2(1.06, 1.06)
+texture = ExtResource("2")
+
+[node name="Workbench" type="Node2D" parent="."]
+
+[node name="GlassLock" parent="Workbench" instance=ExtResource("4")]
+position = Vector2(640, 178)
+
+[node name="Instrument" parent="Workbench" instance=ExtResource("3")]
+position = Vector2(615, 376)
+
+[node name="WorkshopAmbience" parent="." instance=ExtResource("5")]
+
+[node name="HUD" parent="." instance=ExtResource("6")]
+
+[node name="OverlayLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Backdrop" type="ColorRect" parent="OverlayLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.07, 0.04, 0.02, 0.56)
+
+[node name="OverlayMargin" type="MarginContainer" parent="OverlayLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="CenterBox" type="CenterContainer" parent="OverlayLayer/OverlayMargin"]
+layout_mode = 2
+
+[node name="TitlePanel" type="PanelContainer" parent="OverlayLayer/OverlayMargin/CenterBox"]
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="OverlayLayer/OverlayMargin/CenterBox/TitlePanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitleHeading" type="Label" parent="OverlayLayer/OverlayMargin/CenterBox/TitlePanel/VBox"]
+layout_mode = 2
+text = "Acoustic String Resonance"
+horizontal_alignment = 1
+
+[node name="TitleSub" type="Label" parent="OverlayLayer/OverlayMargin/CenterBox/TitlePanel/VBox"]
+layout_mode = 2
+text = "f_n = n · v / 2L   ·   Standing Wave Harmonics"
+horizontal_alignment = 1
+
+[node name="TitleDesc" type="Label" parent="OverlayLayer/OverlayMargin/CenterBox/TitlePanel/VBox"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+text = "Tune your handcrafted string instrument in the sunlit luthier's workshop. Adjust Bridge Length (L), Tension (T), and Driving Frequency (f) to build shimmering standing-wave harmonics and shatter each resonant glass lock before it cools and hardens. Equip the Stethoscope to reveal hidden node points instantly."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LevelPills" type="HBoxContainer" parent="OverlayLayer/OverlayMargin/CenterBox/TitlePanel/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="StartBtn" type="Button" parent="OverlayLayer/OverlayMargin/CenterBox/TitlePanel/VBox"]
+custom_minimum_size = Vector2(240, 52)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "BEGIN TUNING"
+
+[node name="ResultPanel" type="PanelContainer" parent="OverlayLayer/OverlayMargin/CenterBox"]
+visible = false
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="OverlayLayer/OverlayMargin/CenterBox/ResultPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ResultHeading" type="Label" parent="OverlayLayer/OverlayMargin/CenterBox/ResultPanel/VBox"]
+layout_mode = 2
+text = "Crystal Lock Shattered!"
+horizontal_alignment = 1
+
+[node name="ResultBody" type="Label" parent="OverlayLayer/OverlayMargin/CenterBox/ResultPanel/VBox"]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+text = "Constructive interference aligned cleanly."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ResultFormula" type="Label" parent="OverlayLayer/OverlayMargin/CenterBox/ResultPanel/VBox"]
+layout_mode = 2
+text = "f1 = (1 × 220 m/s) / (2 × 0.70 m) = 157 Hz"
+horizontal_alignment = 1
+
+[node name="BtnRow" type="HBoxContainer" parent="OverlayLayer/OverlayMargin/CenterBox/ResultPanel/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="PrimaryBtn" type="Button" parent="OverlayLayer/OverlayMargin/CenterBox/ResultPanel/VBox/BtnRow"]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+focus_mode = 0
+text = "NEXT LOCK"
+
+[node name="SecondaryBtn" type="Button" parent="OverlayLayer/OverlayMargin/CenterBox/ResultPanel/VBox/BtnRow"]
+custom_minimum_size = Vector2(170, 48)
+layout_mode = 2
+focus_mode = 0
+text = "REPLAY LOCK"
+
+[node name="Audio" type="Node" parent="."]
+
+[node name="MusicPlayer" type="AudioStreamPlayer" parent="Audio"]
+
+[node name="PluckPlayer" type="AudioStreamPlayer" parent="Audio"]
+
+[node name="HumPlayer" type="AudioStreamPlayer" parent="Audio"]
+
+[node name="BuzzPlayer" type="AudioStreamPlayer" parent="Audio"]
+
+[node name="SfxPlayer" type="AudioStreamPlayer" parent="Audio"]

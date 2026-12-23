@@ -1,0 +1,124 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/title_screen.gd" id="1_title"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/workbench_bg.png" id="2_bg"]
+
+[node name="TitleScreen" type="Control" groups=["pf_scene"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_title")
+
+[node name="BgTexture" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.08, 0.11, 0.72)
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="CenterBox" type="CenterContainer" parent="SafeMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Card" type="PanelContainer" parent="SafeMargin/CenterBox"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="SafeMargin/CenterBox/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderRow" type="HBoxContainer" parent="SafeMargin/CenterBox/Card/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="TitleBlock" type="VBoxContainer" parent="SafeMargin/CenterBox/Card/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TitleLabel" type="Label" parent="SafeMargin/CenterBox/Card/VBox/HeaderRow/TitleBlock"]
+layout_mode = 2
+text = "CIRCUIT FUSE KEEPER"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="SafeMargin/CenterBox/Card/VBox/HeaderRow/TitleBlock"]
+layout_mode = 2
+text = "Ohm's Law & Electrical Power Breadboard Lab"
+horizontal_alignment = 1
+
+[node name="FormulaPanel" type="PanelContainer" parent="SafeMargin/CenterBox/Card/VBox"]
+layout_mode = 2
+
+[node name="FormulaLabel" type="Label" parent="SafeMargin/CenterBox/Card/VBox/FormulaPanel"]
+layout_mode = 2
+text = "V = I × R    •    P = I × V = I² × R    •    Series: R1 + R2    •    Parallel: 1/Req = 1/R1 + 1/R2"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DescLabel" type="Label" parent="SafeMargin/CenterBox/Card/VBox"]
+layout_mode = 2
+text = "Combine color-coded resistors in series and parallel to power delicate lab instruments safely. Keep current inside the target window without blowing the glass fuse or overheating components."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PlayRow" type="HBoxContainer" parent="SafeMargin/CenterBox/Card/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="PlayButton" type="Button" parent="SafeMargin/CenterBox/Card/VBox/PlayRow"]
+custom_minimum_size = Vector2(240, 52)
+layout_mode = 2
+text = "OPEN WORKBENCH"
+
+[node name="MuteButton" type="Button" parent="SafeMargin/CenterBox/Card/VBox/PlayRow"]
+custom_minimum_size = Vector2(130, 52)
+layout_mode = 2
+text = "AUDIO: ON"
+
+[node name="LevelHeader" type="Label" parent="SafeMargin/CenterBox/Card/VBox"]
+layout_mode = 2
+text = "SELECT BENCH EXPERIMENT"
+horizontal_alignment = 1
+
+[node name="LevelGrid" type="GridContainer" parent="SafeMargin/CenterBox/Card/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="FooterHint" type="Label" parent="SafeMargin/CenterBox/Card/VBox"]
+layout_mode = 2
+text = "Click or drag resistors onto breadboard slots  •  Use the Test Probe [P] to inspect live V, I, P & temperature"
+horizontal_alignment = 1
+autowrap_mode = 3

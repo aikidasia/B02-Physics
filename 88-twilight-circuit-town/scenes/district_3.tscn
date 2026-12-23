@@ -1,0 +1,89 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/district_controller.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://scenes/building_node.tscn" id="2_bldg"]
+[ext_resource type="PackedScene" path="res://scenes/electrician.tscn" id="3_elec"]
+[ext_resource type="PackedScene" path="res://scenes/parrot_npc.tscn" id="4_parrot"]
+[ext_resource type="PackedScene" path="res://scenes/tree_prop.tscn" id="5_tree"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6_hud"]
+
+[node name="District3" type="Node2D" groups=["pf_scene"]]
+script = ExtResource("1_ctrl")
+district_number = 3
+district_title = "District 3: Foggy Harbor"
+district_summary = "Master Electrician! You balanced the 22A breaker using parallel 12V branches for shops & clinic and efficient series pairs for streetlights — even through fog and sleepy owls!"
+grid_size = Vector2i(8, 8)
+max_current = 22.0
+enable_burnouts = true
+burnout_interval = 22.0
+enable_fog = true
+fog_interval = 14.0
+
+[node name="BatteryBank" parent="." instance=ExtResource("2_bldg")]
+kind = "battery"
+grid_cell = Vector2i(1, 1)
+display_name = "12V Battery"
+
+[node name="HarborClinic" parent="." instance=ExtResource("2_bldg")]
+kind = "hospital"
+grid_cell = Vector2i(6, 2)
+display_name = "Harbor Clinic"
+resistance = 2.0
+min_voltage = 11.0
+is_critical = true
+can_burn_out = false
+
+[node name="LanternShop" parent="." instance=ExtResource("2_bldg")]
+kind = "shop"
+grid_cell = Vector2i(2, 5)
+display_name = "Lantern Shop"
+resistance = 3.0
+min_voltage = 10.0
+
+[node name="HarborBakery" parent="." instance=ExtResource("2_bldg")]
+kind = "shop"
+grid_cell = Vector2i(6, 6)
+display_name = "Harbor Bakery"
+resistance = 3.0
+min_voltage = 10.0
+
+[node name="PierLampA" parent="." instance=ExtResource("2_bldg")]
+kind = "streetlight"
+grid_cell = Vector2i(4, 1)
+display_name = "Pier Lamp A"
+resistance = 4.0
+min_voltage = 5.5
+
+[node name="PierLampB" parent="." instance=ExtResource("2_bldg")]
+kind = "streetlight"
+grid_cell = Vector2i(4, 3)
+display_name = "Pier Lamp B"
+resistance = 4.0
+min_voltage = 5.5
+
+[node name="DockLampA" parent="." instance=ExtResource("2_bldg")]
+kind = "streetlight"
+grid_cell = Vector2i(1, 6)
+display_name = "Dock Lamp A"
+resistance = 4.0
+min_voltage = 5.5
+
+[node name="DockLampB" parent="." instance=ExtResource("2_bldg")]
+kind = "streetlight"
+grid_cell = Vector2i(4, 6)
+display_name = "Dock Lamp B"
+resistance = 4.0
+min_voltage = 5.5
+
+[node name="Tree1" parent="." instance=ExtResource("5_tree")]
+grid_cell = Vector2i(3, 2)
+
+[node name="Tree2" parent="." instance=ExtResource("5_tree")]
+grid_cell = Vector2i(5, 4)
+
+[node name="MayorParrot" parent="." instance=ExtResource("4_parrot")]
+grid_cell = Vector2i(0, 2)
+
+[node name="Electrician" parent="." instance=ExtResource("3_elec")]
+
+[node name="GameHUD" parent="." instance=ExtResource("6_hud")]

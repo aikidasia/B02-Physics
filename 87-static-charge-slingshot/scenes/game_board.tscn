@@ -1,0 +1,241 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/game_board.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/circuit_board.png" id="2_bg"]
+[ext_resource type="Script" path="res://scripts/vector_field.gd" id="3_vf"]
+[ext_resource type="PackedScene" path="res://scenes/spark.tscn" id="4_spark"]
+
+[node name="GameBoard" type="Node2D" groups=["pf_scene"]]
+script = ExtResource("1_script")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+
+[node name="Background" type="Sprite2D" parent="."]
+position = Vector2(640, 360)
+scale = Vector2(1.08, 1.08)
+texture = ExtResource("2_bg")
+
+[node name="VectorField" type="Node2D" parent="."]
+script = ExtResource("3_vf")
+
+[node name="TilesLayer" type="Node2D" parent="."]
+
+[node name="FixturesLayer" type="Node2D" parent="."]
+
+[node name="ChargesLayer" type="Node2D" parent="."]
+
+[node name="Spark" parent="." instance=ExtResource("4_spark")]
+
+[node name="FlashLayer" type="CanvasLayer" parent="."]
+layer = 15
+
+[node name="FlashRect" type="ColorRect" parent="FlashLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.75, 0.98, 1, 0)
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="MarginContainer" type="MarginContainer" parent="HUDLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 8
+
+[node name="RootVBox" type="VBoxContainer" parent="HUDLayer/MarginContainer"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TopBar" type="HBoxContainer" parent="HUDLayer/MarginContainer/RootVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="LevelInfoPanel" type="PanelContainer" parent="HUDLayer/MarginContainer/RootVBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="LevelVBox" type="VBoxContainer" parent="HUDLayer/MarginContainer/RootVBox/TopBar/LevelInfoPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="LevelTitle" type="Label" parent="HUDLayer/MarginContainer/RootVBox/TopBar/LevelInfoPanel/LevelVBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "LVL 1/5 — First Deflection"
+
+[node name="LevelSubtitle" type="Label" parent="HUDLayer/MarginContainer/RootVBox/TopBar/LevelInfoPanel/LevelVBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "Like charges (+) repel; opposite charges (-) attract."
+autowrap_mode = 2
+
+[node name="BudgetPanel" type="PanelContainer" parent="HUDLayer/MarginContainer/RootVBox/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BudgetLabel" type="Label" parent="HUDLayer/MarginContainer/RootVBox/TopBar/BudgetPanel"]
+layout_mode = 2
+mouse_filter = 2
+text = "CHARGES: 3 / 3"
+vertical_alignment = 1
+
+[node name="MuteButton" type="Button" parent="HUDLayer/MarginContainer/RootVBox/TopBar"]
+layout_mode = 2
+text = "SFX: ON"
+
+[node name="LevelsButton" type="Button" parent="HUDLayer/MarginContainer/RootVBox/TopBar"]
+layout_mode = 2
+text = "LEVELS"
+
+[node name="Spacer" type="Control" parent="HUDLayer/MarginContainer/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="ToastWrap" type="CenterContainer" parent="HUDLayer/MarginContainer/RootVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ToastPanel" type="PanelContainer" parent="HUDLayer/MarginContainer/RootVBox/ToastWrap"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ToastLabel" type="Label" parent="HUDLayer/MarginContainer/RootVBox/ToastWrap/ToastPanel"]
+layout_mode = 2
+mouse_filter = 2
+text = "Status message"
+horizontal_alignment = 1
+
+[node name="BottomBar" type="HBoxContainer" parent="HUDLayer/MarginContainer/RootVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="LaunchButton" type="Button" parent="HUDLayer/MarginContainer/RootVBox/BottomBar"]
+layout_mode = 2
+text = "LAUNCH [Space]"
+
+[node name="ResetButton" type="Button" parent="HUDLayer/MarginContainer/RootVBox/BottomBar"]
+layout_mode = 2
+text = "RESET [R]"
+
+[node name="ClearButton" type="Button" parent="HUDLayer/MarginContainer/RootVBox/BottomBar"]
+layout_mode = 2
+text = "CLEAR [C]"
+
+[node name="LegendPanel" type="PanelContainer" parent="HUDLayer/MarginContainer/RootVBox/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="LegendLabel" type="Label" parent="HUDLayer/MarginContainer/RootVBox/BottomBar/LegendPanel"]
+layout_mode = 2
+mouse_filter = 2
+text = "Click cell: + Repel  |  - Attract  |  Empty"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="OverlayLayer" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 20
+
+[node name="MarginContainer" type="MarginContainer" parent="OverlayLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="CenterBox" type="CenterContainer" parent="OverlayLayer/MarginContainer"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="VictoryPanel" type="PanelContainer" parent="OverlayLayer/MarginContainer/CenterBox"]
+visible = false
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="OverlayLayer/MarginContainer/CenterBox/VictoryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="VictoryTitle" type="Label" parent="OverlayLayer/MarginContainer/CenterBox/VictoryPanel/VBox"]
+layout_mode = 2
+text = "CIRCUIT COMPLETE!"
+horizontal_alignment = 1
+
+[node name="VictoryStats" type="Label" parent="OverlayLayer/MarginContainer/CenterBox/VictoryPanel/VBox"]
+layout_mode = 2
+text = "Charges Placed: 2 / 3"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="BtnRow" type="HBoxContainer" parent="OverlayLayer/MarginContainer/CenterBox/VictoryPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="NextLevelButton" type="Button" parent="OverlayLayer/MarginContainer/CenterBox/VictoryPanel/VBox/BtnRow"]
+layout_mode = 2
+text = "NEXT LEVEL"
+
+[node name="ReplayButton" type="Button" parent="OverlayLayer/MarginContainer/CenterBox/VictoryPanel/VBox/BtnRow"]
+layout_mode = 2
+text = "REPLAY"
+
+[node name="VictoryLevelsButton" type="Button" parent="OverlayLayer/MarginContainer/CenterBox/VictoryPanel/VBox/BtnRow"]
+layout_mode = 2
+text = "LEVELS"
+
+[node name="LevelSelectPanel" type="PanelContainer" parent="OverlayLayer/MarginContainer/CenterBox"]
+visible = false
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="OverlayLayer/MarginContainer/CenterBox/LevelSelectPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderLabel" type="Label" parent="OverlayLayer/MarginContainer/CenterBox/LevelSelectPanel/VBox"]
+layout_mode = 2
+text = "SELECT CIRCUIT LEVEL"
+horizontal_alignment = 1
+
+[node name="LevelList" type="VBoxContainer" parent="OverlayLayer/MarginContainer/CenterBox/LevelSelectPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FooterRow" type="HBoxContainer" parent="OverlayLayer/MarginContainer/CenterBox/LevelSelectPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="CloseLevelsButton" type="Button" parent="OverlayLayer/MarginContainer/CenterBox/LevelSelectPanel/VBox/FooterRow"]
+layout_mode = 2
+text = "RESUME"
+
+[node name="TitleMenuButton" type="Button" parent="OverlayLayer/MarginContainer/CenterBox/LevelSelectPanel/VBox/FooterRow"]
+layout_mode = 2
+text = "TITLE"

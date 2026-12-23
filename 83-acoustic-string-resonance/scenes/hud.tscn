@@ -1,0 +1,270 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stethoscope.png" id="2"]
+
+[node name="HUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1")
+
+[node name="RootMargin" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="MainVBox" type="VBoxContainer" parent="RootMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="TopLeftSafeSpacer" type="Control" parent="RootMargin/MainVBox/TopBar"]
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LeftCard" type="PanelContainer" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LeftVBox" type="VBoxContainer" parent="RootMargin/MainVBox/TopBar/LeftCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="LevelLabel" type="Label" parent="RootMargin/MainVBox/TopBar/LeftCard/LeftVBox"]
+layout_mode = 2
+text = "LOCK 1 · THE FUNDAMENTAL"
+
+[node name="TargetLabel" type="Label" parent="RootMargin/MainVBox/TopBar/LeftCard/LeftVBox"]
+layout_mode = 2
+text = "TARGET: n = 1  |  157 Hz"
+
+[node name="WavePreview" type="Control" parent="RootMargin/MainVBox/TopBar/LeftCard/LeftVBox"]
+custom_minimum_size = Vector2(220, 32)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TopSpacer" type="Control" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="RightCard" type="PanelContainer" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RightVBox" type="VBoxContainer" parent="RootMargin/MainVBox/TopBar/RightCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="TimerRow" type="HBoxContainer" parent="RootMargin/MainVBox/TopBar/RightCard/RightVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TimerLabel" type="Label" parent="RootMargin/MainVBox/TopBar/RightCard/RightVBox/TimerRow"]
+layout_mode = 2
+text = "GLASS WARMTH: 65.0s"
+
+[node name="CoolBar" type="ProgressBar" parent="RootMargin/MainVBox/TopBar/RightCard/RightVBox"]
+custom_minimum_size = Vector2(210, 16)
+layout_mode = 2
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="BtnRow" type="HBoxContainer" parent="RootMargin/MainVBox/TopBar/RightCard/RightVBox"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 8
+
+[node name="MuteBtn" type="Button" parent="RootMargin/MainVBox/TopBar/RightCard/RightVBox/BtnRow"]
+layout_mode = 2
+focus_mode = 0
+text = "SOUND"
+
+[node name="RestartBtn" type="Button" parent="RootMargin/MainVBox/TopBar/RightCard/RightVBox/BtnRow"]
+layout_mode = 2
+focus_mode = 0
+text = "RETRY"
+
+[node name="MidSpacer" type="Control" parent="RootMargin/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="HintBanner" type="HBoxContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+alignment = 1
+mouse_filter = 2
+
+[node name="HintLabel" type="Label" parent="RootMargin/MainVBox/HintBanner"]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+text = "Pluck the string and tune Driving Frequency until the standing wave glows!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BottomDock" type="PanelContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="DockVBox" type="VBoxContainer" parent="RootMargin/MainVBox/BottomDock"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StatusRow" type="HBoxContainer" parent="RootMargin/MainVBox/BottomDock/DockVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="FormulaLabel" type="Label" parent="RootMargin/MainVBox/BottomDock/DockVBox/StatusRow"]
+layout_mode = 2
+text = "f1 = 1·v / 2L = 157 Hz  |  Drive: 110 Hz"
+
+[node name="StatusSpacer" type="Control" parent="RootMargin/MainVBox/BottomDock/DockVBox/StatusRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StatusLabel" type="Label" parent="RootMargin/MainVBox/BottomDock/DockVBox/StatusRow"]
+layout_mode = 2
+text = "Idle — Pluck string to excite wave"
+horizontal_alignment = 2
+
+[node name="SlidersRow" type="HBoxContainer" parent="RootMargin/MainVBox/BottomDock/DockVBox"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="LengthCol" type="VBoxContainer" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="LengthHeader" type="HBoxContainer" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/LengthCol"]
+layout_mode = 2
+
+[node name="LengthTitle" type="Label" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/LengthCol/LengthHeader"]
+layout_mode = 2
+text = "Bridge Length (L)"
+
+[node name="Sp1" type="Control" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/LengthCol/LengthHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LengthVal" type="Label" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/LengthCol/LengthHeader"]
+layout_mode = 2
+text = "0.70 m"
+
+[node name="LengthSlider" type="HSlider" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/LengthCol"]
+layout_mode = 2
+focus_mode = 0
+min_value = 0.4
+max_value = 1.0
+step = 0.01
+value = 0.7
+
+[node name="TensionCol" type="VBoxContainer" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="TensionHeader" type="HBoxContainer" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/TensionCol"]
+layout_mode = 2
+
+[node name="TensionTitle" type="Label" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/TensionCol/TensionHeader"]
+layout_mode = 2
+text = "String Tension (T)"
+
+[node name="Sp2" type="Control" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/TensionCol/TensionHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TensionVal" type="Label" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/TensionCol/TensionHeader"]
+layout_mode = 2
+text = "100 N (v=220)"
+
+[node name="TensionSlider" type="HSlider" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/TensionCol"]
+layout_mode = 2
+focus_mode = 0
+min_value = 25.0
+max_value = 160.0
+step = 1.0
+value = 100.0
+
+[node name="FreqCol" type="VBoxContainer" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.25
+theme_override_constants/separation = 4
+
+[node name="FreqHeader" type="HBoxContainer" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/FreqCol"]
+layout_mode = 2
+
+[node name="FreqTitle" type="Label" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/FreqCol/FreqHeader"]
+layout_mode = 2
+text = "Driving Frequency (f)"
+
+[node name="Sp3" type="Control" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/FreqCol/FreqHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FreqVal" type="Label" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/FreqCol/FreqHeader"]
+layout_mode = 2
+text = "110 Hz"
+
+[node name="FreqRow" type="HBoxContainer" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/FreqCol"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FreqMinusBtn" type="Button" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/FreqCol/FreqRow"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+focus_mode = 0
+text = "-"
+
+[node name="FreqSlider" type="HSlider" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/FreqCol/FreqRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+min_value = 80.0
+max_value = 600.0
+step = 1.0
+value = 110.0
+
+[node name="FreqPlusBtn" type="Button" parent="RootMargin/MainVBox/BottomDock/DockVBox/SlidersRow/FreqCol/FreqRow"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+focus_mode = 0
+text = "+"
+
+[node name="ActionRow" type="HBoxContainer" parent="RootMargin/MainVBox/BottomDock/DockVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="StethBtn" type="Button" parent="RootMargin/MainVBox/BottomDock/DockVBox/ActionRow"]
+custom_minimum_size = Vector2(215, 42)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "STETHOSCOPE: OFF"
+icon = ExtResource("2")
+expand_icon = true
+
+[node name="PluckBtn" type="Button" parent="RootMargin/MainVBox/BottomDock/DockVBox/ActionRow"]
+custom_minimum_size = Vector2(250, 42)
+layout_mode = 2
+focus_mode = 0
+text = "PLUCK & DRIVE [SPACE]"

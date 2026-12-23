@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Siren Doppler Radar</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(7, 15, 29, 0.88);
+      --bg-panel-solid: #081224;
+      --border-cyan: rgba(56, 246, 255, 0.34);
+      --cyan: #38f6ff;
+      --amber: #ff8c42;
+      --gold: #fde047;
+      --green: #34d399;
+      --red: #ff5c6c;
+      --text-main: #e6f4ff;
+      --text-dim: #8aa4c2;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #060d1c;
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* ==================== HUD OVERLAY ==================== */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* Top Status Bar */
+    .top-bar {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .top-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-chip {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      padding: 5px 10px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-chip .lbl {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .hud-chip .val {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .hud-chip .val.is-gold { color: var(--gold); }
+    .hud-chip .val.is-green { color: var(--green); }
+    .hud-chip .val.is-surge {
+      color: var(--gold);
+      text-shadow: 0 0 8px rgba(253, 224, 71, 0.7);
+    }
+
+    .integrity-pips {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .integrity-pips .pip {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      border: 1px solid rgba(56, 246, 255, 0.45);
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .integrity-pips .pip.is-on {
+      background: var(--cyan);
+      box-shadow: 0 0 6px rgba(56, 246, 255, 0.7);
+    }
+
+    .mute-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 4px;
+      padding: 6px 10px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+    .mute-btn.is-muted {
+      color: var(--text-dim);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    /* Shift Banner (centered over radar playfield) */
+    #shift-banner {
+      position: absolute;
+      top: 64px;
+      left: 20px;
+      max-width: calc(100vw - 360px);
+      background: rgba(6, 16, 32, 0.92);
+      border-left: 4px solid var(--cyan);
+      border-top: 1px solid var(--border-cyan);
+      border-right: 1px solid var(--border-cyan);
+      border-bottom: 1px solid var(--border-cyan);
+      padding: 8px 14px;
+      border-radius: 4px;
+      pointer-events: none;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+    }
+    #shift-banner[data-tone="amber"] { border-left-color: var(--gold); }
+    #shift-banner[data-tone="green"] { border-left-color: var(--green); }
+    #shift-banner[data-tone="red"] { border-left-color: var(--red); }
+
+    #banner-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+    }
+    #banner-sub {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Feedback Toast (bottom-left of radar playfield, clear of dish) */
+    #feedback-toast {
+      position: absolute;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-62%);
+      background: rgba(7, 16, 30, 0.92);
+      border: 1px solid var(--border-cyan);
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+    #feedback-toast[data-tone="good"] { border-color: var(--green); color: var(--green); }
+    #feedback-toast[data-tone="bad"] { border-color: var(--red); color: var(--red); }
+
+    /* ==================== TELEMETRY CONSOLE (RIGHT) ==================== */
+    .telemetry-console {
+      position: absolute;
+      top: 56px;
+      right: max(12px, env(safe-area-inset-right));
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: 316px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      pointer-events: auto;
+      box-shadow: -4px 0 24px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      overflow-y: auto;
+    }
+
+    .console-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(56, 246, 255, 0.22);
+      padding-bottom: 6px;
+    }
+
+    .console-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+    }
+
+    .cycle-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: rgba(30, 64, 110, 0.55);
+      border: 1px solid var(--border-cyan);
+      border-radius: 4px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .cycle-btn:hover { background: rgba(56, 246, 255, 0.2); }
+
+    .target-card {
+      background: rgba(11, 23, 44, 0.85);
+      border: 1px solid rgba(56, 246, 255, 0.24);
+      border-radius: 5px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .target-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #target-callsign {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    #target-limit {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(253, 224, 71, 0.12);
+      border: 1px solid rgba(253, 224, 71, 0.35);
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .target-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+
+    #smog-badge {
+      color: #fbbf24;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 10px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .gate-bar {
+      height: 5px;
+      background: rgba(15, 32, 56, 0.9);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    #gate-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0ea5e9, #38f6ff);
+      transition: width 0.08s linear;
+    }
+    #gate-progress-fill.is-urgent {
+      background: linear-gradient(90deg, #f97316, #ff4757);
+    }
+
+    /* Doppler Readouts 2x2 Grid */
+    .doppler-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .metric-box {
+      background: rgba(9, 19, 38, 0.9);
+      border: 1px solid rgba(56, 246, 255, 0.18);
+      border-radius: 4px;
+      padding: 6px 8px;
+    }
+
+    .metric-box .m-lbl {
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .metric-box .m-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--text-main);
+    }
+
+    .metric-box.is-front { border-color: rgba(56, 246, 255, 0.42); }
+    .metric-box.is-front .m-val { color: var(--cyan); }
+    .metric-box.is-front .m-val.is-mach { color: var(--gold); }
+
+    .metric-box.is-back { border-color: rgba(255, 140, 66, 0.42); }
+    .metric-box.is-back .m-val { color: var(--amber); }
+
+    #formula-hint {
+      font-family: 'Space Mono', monospace;
+      font-size: 10.5px;
+      color: #a5d8ff;
+      text-align: center;
+      background: rgba(14, 34, 62, 0.7);
+      border: 1px solid rgba(56, 246, 255, 0.18);
+      border-radius: 4px;
+      padding: 4px 6px;
+    }
+
+    /* Velocity Estimator */
+    .estimator-panel {
+      background: rgba(10, 21, 40, 0.9);
+      border: 1px solid rgba(56, 246, 255, 0.25);
+      border-radius: 5px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .est-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .est-header .lbl {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+    #est-speed-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .slider-wrap {
+      position: relative;
+      padding: 8px 0 6px;
+    }
+
+    #speed-slider {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 22px;
+      margin: 0;
+    }
+
+    .track-marker {
+      position: absolute;
+      top: 0;
+      width: 2px;
+      height: 10px;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .track-marker.is-limit { background: var(--gold); }
+    .track-marker.is-mach { background: var(--red); }
+
+    .nudge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .nudge-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(15, 36, 66, 0.9);
+      border: 1px solid var(--border-cyan);
+      border-radius: 4px;
+      padding: 5px 10px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+    .nudge-btn:active { transform: scale(0.96); }
+
+    #pred-readout {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      text-align: center;
+      flex: 1;
+      line-height: 1.25;
+    }
+
+    /* Action Buttons */
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 7px;
+    }
+
+    .act-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      border-radius: 5px;
+      padding: 9px 8px;
+      min-height: 44px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .act-btn:active:not(:disabled) { transform: scale(0.97); }
+    .act-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    #btn-cite {
+      background: linear-gradient(135deg, #0284c7, #06b6d4);
+      color: #04101f;
+      border-color: #67e8f9;
+      box-shadow: 0 0 14px rgba(56, 246, 255, 0.28);
+    }
+
+    #btn-clear {
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--green);
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+
+    /* Pulse Burst Button */
+    #btn-pulse {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: 40px;
+      border-radius: 5px;
+      border: 1px solid rgba(56, 246, 255, 0.48);
+      background: rgba(8, 26, 48, 0.92);
+      color: var(--cyan);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    #btn-pulse.is-ready {
+      box-shadow: 0 0 12px rgba(56, 246, 255, 0.25);
+    }
+    #btn-pulse:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    #pulse-cd-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 100%;
+      background: rgba(56, 246, 255, 0.16);
+      pointer-events: none;
+    }
+    #pulse-label {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Citation Log */
+    #citation-log {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: auto;
+      border-top: 1px solid rgba(56, 246, 255, 0.16);
+      padding-top: 6px;
+    }
+
+    .log-empty {
+      font-family: 'Space Mono', monospace;
+      font-size: 10.5px;
+      color: var(--text-dim);
+      text-align: center;
+    }
+
+    .log-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 10.5px;
+      padding: 3px 6px;
+      border-radius: 3px;
+      background: rgba(12, 26, 48, 0.7);
+    }
+    .log-row.is-cited strong { color: var(--cyan); }
+    .log-row.is-cleared strong { color: var(--green); }
+    .log-row.is-miss strong { color: var(--red); }
+
+    #desktop-key-hints {
+      font-family: 'Space Mono', monospace;
+      font-size: 9.5px;
+      color: var(--text-dim);
+      text-align: center;
+      letter-spacing: 0.03em;
+    }
+
+    /* ==================== TITLE & GAMEOVER OVERLAYS ==================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 42% 48%, rgba(8, 22, 46, 0.42), rgba(4, 10, 22, 0.84));
+      padding: 16px;
+    }
+
+    .observatory-card {
+      width: min(560px, 94vw);
+      background: rgba(7, 15, 30, 0.92);
+      border: 1.5px solid rgba(56, 246, 255, 0.5);
+      border-radius: 8px;
+      padding: 24px 26px;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.75), 0 0 28px rgba(56, 246, 255, 0.14);
+      backdrop-filter: blur(8px);
+      text-align: center;
+    }
+
+    .eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(56, 246, 255, 0.45);
+    }
+
+    .game-subtitle {
+      margin: 8px 0 16px;
+      font-size: 14px;
+      color: #b7d2eb;
+      line-height: 1.45;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .legend-item {
+      background: rgba(12, 26, 48, 0.82);
+      border: 1px solid rgba(56, 246, 255, 0.22);
+      border-radius: 5px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+    .legend-item strong {
+      display: block;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+    .legend-item.is-cyan strong { color: var(--cyan); }
+    .legend-item.is-amber strong { color: var(--amber); }
+    .legend-item.is-gold strong { color: var(--gold); }
+
+    .primary-cta {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 12px 34px;
+      min-height: 48px;
+      border-radius: 5px;
+      border: 1.5px solid #7dd3fc;
+      background: linear-gradient(135deg, #0284c7, #22d3ee);
+      color: #03101f;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(56, 246, 255, 0.4);
+      transition: transform 0.08s ease;
+    }
+    .primary-cta:hover { filter: brightness(1.08); }
+    .primary-cta:active { transform: scale(0.97); }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+    .summary-box {
+      background: rgba(12, 26, 48, 0.85);
+      border: 1px solid rgba(56, 246, 255, 0.25);
+      border-radius: 5px;
+      padding: 8px;
+    }
+    .summary-box .s-lbl {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+    .summary-box .s-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 3px;
+    }
+
+    /* ==================== RESPONSIVE COMPACT / PHONE LANDSCAPE ==================== */
+    @media (max-width: 960px) {
+      .telemetry-console {
+        width: 274px;
+        padding: 9px;
+        gap: 6px;
+      }
+      .hud-chip { padding: 4px 8px; }
+      .hud-chip .val { font-size: 13px; }
+      #shift-banner { max-width: calc(100vw - 310px); }
+    }
+
+    @media (max-height: 460px), (max-width: 760px) {
+      .top-bar { top: 5px; left: 8px; right: 8px; }
+      .hud-chip { padding: 2px 6px; gap: 4px; }
+      .hud-chip .lbl { font-size: 9.5px; }
+      .hud-chip .val { font-size: 11.5px; }
+      .mute-btn { min-height: 26px; padding: 3px 7px; font-size: 10.5px; }
+      #shift-banner {
+        top: 40px;
+        left: 10px;
+        padding: 4px 10px;
+        max-width: calc(100vw - 332px);
+      }
+      #banner-title { font-size: 13px; }
+      #banner-sub { font-size: 9.5px; }
+      #feedback-toast {
+        bottom: 6px;
+        font-size: 10.5px;
+        padding: 4px 10px;
+      }
+      .telemetry-console {
+        top: 38px;
+        right: 8px;
+        bottom: 6px;
+        width: 296px;
+        padding: 6px 8px;
+        gap: 4px;
+        overflow-y: hidden;
+      }
+      .console-header { padding-bottom: 3px; }
+      .console-title { font-size: 10.5px; }
+      .cycle-btn { padding: 2px 6px; font-size: 10px; }
+      .target-card { padding: 4px 7px; gap: 2px; }
+      #target-callsign { font-size: 12px; }
+      #target-limit { font-size: 10px; padding: 1px 4px; }
+      .target-sub { font-size: 9.5px; }
+      .doppler-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+      }
+      .metric-box { padding: 3px 4px; text-align: center; }
+      .metric-box .m-lbl { font-size: 8.5px; letter-spacing: 0.02em; }
+      .metric-box .m-val { font-size: 11px; margin-top: 1px; }
+      #formula-hint { display: none; }
+      .estimator-panel { padding: 5px 7px; gap: 3px; }
+      .est-header .lbl { font-size: 10px; }
+      #est-speed-val { font-size: 14px; }
+      .slider-wrap { padding: 4px 0 2px; }
+      #speed-slider { height: 16px; }
+      .nudge-btn { padding: 3px 8px; min-height: 26px; font-size: 11px; }
+      #pred-readout { font-size: 9px; }
+      .action-row { gap: 5px; }
+      .act-btn { min-height: 34px; padding: 5px 6px; font-size: 11.5px; }
+      #btn-pulse { min-height: 32px; font-size: 11.5px; }
+      #citation-log, #desktop-key-hints { display: none; }
+      .observatory-card { padding: 12px 16px; }
+      .game-subtitle { margin: 4px 0 10px; font-size: 12px; }
+      .legend-grid { gap: 6px; margin-bottom: 10px; }
+      .legend-item { padding: 5px 7px; font-size: 10.5px; }
+      .primary-cta { padding: 8px 24px; min-height: 40px; font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-root" class="is-hidden">
+    <div class="top-bar">
+      <div class="top-group">
+        <div class="hud-chip">
+          <span class="lbl" id="hud-shift">SHIFT 1 · NIGHT WATCH</span>
+          <span class="val" id="hud-progress">0/5</span>
+        </div>
+        <div class="hud-chip">
+          <span class="lbl">FINES</span>
+          <span class="val is-gold" id="hud-score">$0</span>
+        </div>
+        <div class="hud-chip">
+          <span class="lbl">STREAK</span>
+          <span class="val is-green" id="hud-streak">×0</span>
+        </div>
+      </div>
+
+      <div class="top-group">
+        <div class="hud-chip">
+          <span class="lbl">WAVE</span>
+          <span class="val" id="hud-c-speed">c = 340 m/s</span>
+        </div>
+        <div class="hud-chip">
+          <span class="lbl">INTEGRITY</span>
+          <div class="integrity-pips" id="hud-integrity"></div>
+        </div>
+        <button id="btn-mute" class="mute-btn" type="button">SFX ON</button>
+      </div>
+    </div>
+
+    <div id="shift-banner" class="is-hidden" data-tone="cyan">
+      <div id="banner-title">SHIFT 1 · NIGHT WATCH</div>
+      <div id="banner-sub">Read wavefront compression &amp; cite speeders before the radar gate</div>
+    </div>
+
+    <div id="feedback-toast" class="is-hidden" data-tone="info"></div>
+
+    <aside class="telemetry-console" aria-label="Observatory Doppler Telemetry Console">
+      <div class="console-header">
+        <span class="console-title">DOPPLER TELEMETRY</span>
+        <button id="btn-next-target" class="cycle-btn" type="button">NEXT [TAB]</button>
+      </div>
+
+      <div class="target-card">
+        <div class="target-top">
+          <span id="target-callsign">SCANNING...</span>
+          <span id="target-limit">LIM 180 m/s</span>
+        </div>
+        <div class="target-sub">
+          <span id="target-kind">NO LOCK</span>
+          <span id="smog-badge" class="is-hidden">SMOG STATIC</span>
+        </div>
+        <div class="gate-bar">
+          <div id="gate-progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="doppler-grid">
+        <div class="metric-box">
+          <div class="m-lbl">SOURCE f₀</div>
+          <div class="m-val" id="val-f0">500 Hz</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-lbl">MEDIUM c</div>
+          <div class="m-val" id="val-c">340 m/s</div>
+        </div>
+        <div class="metric-box is-front">
+          <div class="m-lbl">FRONT f₊ (BLUE)</div>
+          <div class="m-val" id="val-ffront">720 Hz</div>
+        </div>
+        <div class="metric-box is-back">
+          <div class="m-lbl">REAR f₋ (RED)</div>
+          <div class="m-val" id="val-fback">380 Hz</div>
+        </div>
+      </div>
+
+      <div id="formula-hint">DOPPLER · v = c · (f₊ − f₋) / (f₊ + f₋)</div>
+
+      <div class="estimator-panel">
+        <div class="est-header">
+          <span class="lbl">CALCULATED SPEED</span>
+          <span id="est-speed-val">200 m/s</span>
+        </div>
+        <div class="slider-wrap">
+          <div id="slider-limit-marker" class="track-marker is-limit" title="Corridor Speed Limit"></div>
+          <div id="slider-mach-marker" class="track-marker is-mach" title="Mach 1 Wave Speed c"></div>
+          <input id="speed-slider" type="range" min="40" max="500" step="5" value="200" aria-label="Estimated Velocity in meters per second">
+        </div>
+        <div class="nudge-row">
+          <button id="btn-speed-minus" class="nudge-btn" type="button">-10</button>
+          <div id="pred-readout">LOCK A TARGET</div>
+          <button id="btn-speed-plus" class="nudge-btn" type="button">+10</button>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="btn-cite" class="act-btn" type="button">ISSUE CITATION</button>
+        <button id="btn-clear" class="act-btn" type="button">CLEAR PASS</button>
+      </div>
+
+      <button id="btn-pulse" type="button">
+        <div id="pulse-cd-fill"></div>
+        <span id="pulse-label">PULSE BURST PING</span>
+      </button>
+
+      <div id="citation-log">
+        <div class="log-empty">No citations routed yet this shift.</div>
+      </div>
+
+      <div id="desktop-key-hints">[TAB] TARGET · [←/→] DIAL · [ENTER] CITE · [C] CLEAR · [SPACE] PULSE</div>
+    </aside>
+  </div>
+
+  <!-- Title Screen Overlay (over live animated radar world) -->
+  <div id="title-overlay" class="modal-overlay">
+    <div class="observatory-card">
+      <div class="eyebrow">ROOFTOP OBSERVATORY · SECTOR 082</div>
+      <h1 class="game-title">SIREN DOPPLER RADAR</h1>
+      <p class="game-subtitle">
+        Read compressed &amp; stretched sound wavefronts to calculate true target velocity and route digital speeding tickets before emitters breach the radar gate.
+      </p>
+      <div class="legend-grid">
+        <div class="legend-item is-cyan">
+          <strong>BLUE SHIFT (f₊)</strong>
+          Compressed rings ahead mean higher frequency as the emitter approaches.
+        </div>
+        <div class="legend-item is-amber">
+          <strong>RED SHIFT (f₋)</strong>
+          Stretched rings behind drop in frequency. Dial speed to match f₊ &amp; f₋.
+        </div>
+        <div class="legend-item is-gold">
+          <strong>MACH CONE &amp; SMOG</strong>
+          v &gt; c forms a V-shockwave. Fire Pulse Burst [SPACE] to clear smog static.
+        </div>
+      </div>
+      <button id="btn-start" class="primary-cta" type="button">BEGIN RADAR SHIFT</button>
+    </div>
+  </div>
+
+  <!-- Shift Over / Game Over Overlay -->
+  <div id="gameover-overlay" class="modal-overlay is-hidden">
+    <div class="observatory-card">
+      <div class="eyebrow">SHIFT REPORT · OBSERVATORY LOG</div>
+      <h2 class="game-title">SHIFT CONCLUDED</h2>
+      <div class="summary-grid">
+        <div class="summary-box">
+          <div class="s-lbl">TOTAL FINES</div>
+          <div class="s-val" id="go-score">$0</div>
+        </div>
+        <div class="summary-box">
+          <div class="s-lbl">BEST SHIFT</div>
+          <div class="s-val" id="go-best">$0</div>
+        </div>
+        <div class="summary-box">
+          <div class="s-lbl">ACCURACY</div>
+          <div class="s-val" id="go-acc">0%</div>
+        </div>
+        <div class="summary-box">
+          <div class="s-lbl">BEST STREAK</div>
+          <div class="s-val" id="go-streak">0</div>
+        </div>
+        <div class="summary-box">
+          <div class="s-lbl">MACH CAUGHT</div>
+          <div class="s-val" id="go-mach">0</div>
+        </div>
+        <div class="summary-box">
+          <div class="s-lbl">STATUS</div>
+          <div class="s-val" style="color:#ff8c42;">LOGGED</div>
+        </div>
+      </div>
+      <button id="btn-restart" class="primary-cta" type="button">START NEW SHIFT</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

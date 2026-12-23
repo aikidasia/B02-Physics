@@ -1,0 +1,307 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/workbench.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/optical_bench.png" id="2_bg"]
+[ext_resource type="Script" path="res://scripts/beam_renderer.gd" id="3_beam"]
+[ext_resource type="Texture2D" path="res://assets/sprites/optician_portrait.png" id="4_optician"]
+
+[node name="Workbench" type="Node2D" groups=["pf_scene"]]
+script = ExtResource("1_script")
+
+[node name="BenchBackground" type="Sprite2D" parent="."]
+position = Vector2(640, 360)
+texture = ExtResource("2_bg")
+
+[node name="ComponentsLayer" type="Node2D" parent="."]
+
+[node name="BeamRenderer" type="Node2D" parent="."]
+z_index = 5
+script = ExtResource("3_beam")
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="RootMargin" type="MarginContainer" parent="HUDLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Layout" type="VBoxContainer" parent="HUDLayer/RootMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="HUDLayer/RootMargin/Layout"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="LeftCard" type="PanelContainer" parent="HUDLayer/RootMargin/Layout/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="HUDLayer/RootMargin/Layout/TopBar/LeftCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="TitleLabel" type="Label" parent="HUDLayer/RootMargin/Layout/TopBar/LeftCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "1. Custom Eyeglasses"
+
+[node name="ObjectiveLabel" type="Label" parent="HUDLayer/RootMargin/Layout/TopBar/LeftCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "Place a Convex Lens to focus light onto the retina."
+autowrap_mode = 3
+
+[node name="RightBar" type="HBoxContainer" parent="HUDLayer/RootMargin/Layout/TopBar"]
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="FocusWrap" type="VBoxContainer" parent="HUDLayer/RootMargin/Layout/TopBar/RightBar"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="FocusLabel" type="Label" parent="HUDLayer/RootMargin/Layout/TopBar/RightBar/FocusWrap"]
+layout_mode = 2
+mouse_filter = 2
+text = "Alignment: 0%"
+horizontal_alignment = 1
+
+[node name="FocusBar" type="ProgressBar" parent="HUDLayer/RootMargin/Layout/TopBar/RightBar/FocusWrap"]
+custom_minimum_size = Vector2(136, 16)
+layout_mode = 2
+mouse_filter = 2
+max_value = 100.0
+show_percentage = false
+
+[node name="FormulasButton" type="Button" parent="HUDLayer/RootMargin/Layout/TopBar/RightBar"]
+layout_mode = 2
+focus_mode = 0
+text = "Formulas"
+
+[node name="AnglesButton" type="Button" parent="HUDLayer/RootMargin/Layout/TopBar/RightBar"]
+layout_mode = 2
+focus_mode = 0
+text = "Angles: ON"
+
+[node name="ResetButton" type="Button" parent="HUDLayer/RootMargin/Layout/TopBar/RightBar"]
+layout_mode = 2
+focus_mode = 0
+text = "Reset"
+
+[node name="MuteButton" type="Button" parent="HUDLayer/RootMargin/Layout/TopBar/RightBar"]
+layout_mode = 2
+focus_mode = 0
+text = "Sound"
+
+[node name="MenuButton" type="Button" parent="HUDLayer/RootMargin/Layout/TopBar/RightBar"]
+layout_mode = 2
+focus_mode = 0
+text = "Menu"
+
+[node name="MiddleRow" type="HBoxContainer" parent="HUDLayer/RootMargin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+alignment = 2
+
+[node name="FormulaCard" type="PanelContainer" parent="HUDLayer/RootMargin/Layout/MiddleRow"]
+visible = false
+custom_minimum_size = Vector2(310, 0)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="HUDLayer/RootMargin/Layout/MiddleRow/FormulaCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="Label" parent="HUDLayer/RootMargin/Layout/MiddleRow/FormulaCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "Optics Reference"
+
+[node name="FormulaBody" type="Label" parent="HUDLayer/RootMargin/Layout/MiddleRow/FormulaCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "• Snell's Law: n₁ sin θ₁ = n₂ sin θ₂
+• Critical Angle (TIR): sin θc = n₂ / n₁
+• Thin Lens: 1/f = 1/do + 1/di
+• Crown Glass n = 1.52  |  Flint n = 1.65
+• Diamond n = 2.42  (Air n = 1.00)"
+autowrap_mode = 3
+
+[node name="BottomArea" type="VBoxContainer" parent="HUDLayer/RootMargin/Layout"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HelperRow" type="HBoxContainer" parent="HUDLayer/RootMargin/Layout/BottomArea"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="OpticianButton" type="Button" parent="HUDLayer/RootMargin/Layout/BottomArea/HelperRow"]
+custom_minimum_size = Vector2(62, 62)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+tooltip_text = "Toggle Optician Tip"
+icon = ExtResource("4_optician")
+expand_icon = true
+
+[node name="TipCard" type="PanelContainer" parent="HUDLayer/RootMargin/Layout/BottomArea/HelperRow"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="TipLabel" type="Label" parent="HUDLayer/RootMargin/Layout/BottomArea/HelperRow/TipCard"]
+layout_mode = 2
+mouse_filter = 2
+text = "Optician Tip"
+autowrap_mode = 3
+
+[node name="SelectionBar" type="PanelContainer" parent="HUDLayer/RootMargin/Layout/BottomArea/HelperRow"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+
+[node name="HBox" type="HBoxContainer" parent="HUDLayer/RootMargin/Layout/BottomArea/HelperRow/SelectionBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SelName" type="Label" parent="HUDLayer/RootMargin/Layout/BottomArea/HelperRow/SelectionBar/HBox"]
+layout_mode = 2
+text = "Lens (0°)"
+
+[node name="RotLeftBtn" type="Button" parent="HUDLayer/RootMargin/Layout/BottomArea/HelperRow/SelectionBar/HBox"]
+layout_mode = 2
+focus_mode = 0
+text = "-15°"
+
+[node name="RotRightBtn" type="Button" parent="HUDLayer/RootMargin/Layout/BottomArea/HelperRow/SelectionBar/HBox"]
+layout_mode = 2
+focus_mode = 0
+text = "+15°"
+
+[node name="CycleMatBtn" type="Button" parent="HUDLayer/RootMargin/Layout/BottomArea/HelperRow/SelectionBar/HBox"]
+layout_mode = 2
+focus_mode = 0
+text = "n=1.65"
+
+[node name="DeleteBtn" type="Button" parent="HUDLayer/RootMargin/Layout/BottomArea/HelperRow/SelectionBar/HBox"]
+layout_mode = 2
+focus_mode = 0
+text = "Remove"
+
+[node name="TrayPanel" type="PanelContainer" parent="HUDLayer/RootMargin/Layout/BottomArea"]
+layout_mode = 2
+
+[node name="TrayScroll" type="ScrollContainer" parent="HUDLayer/RootMargin/Layout/BottomArea/TrayPanel"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+vertical_scroll_mode = 0
+
+[node name="TrayRow" type="HBoxContainer" parent="HUDLayer/RootMargin/Layout/BottomArea/TrayPanel/TrayScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+layer = 20
+visible = false
+
+[node name="Dimmer" type="ColorRect" parent="ModalLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.04, 0.08, 0.65)
+
+[node name="ModalMargin" type="MarginContainer" parent="ModalLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="CenterBox" type="CenterContainer" parent="ModalLayer/ModalMargin"]
+layout_mode = 2
+
+[node name="VictoryCard" type="PanelContainer" parent="ModalLayer/ModalMargin/CenterBox"]
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="ModalLayer/ModalMargin/CenterBox/VictoryCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Portrait" type="TextureRect" parent="ModalLayer/ModalMargin/CenterBox/VictoryCard/VBox"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("4_optician")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="ModalLayer/ModalMargin/CenterBox/VictoryCard/VBox"]
+layout_mode = 2
+text = "Splendid Alignment!"
+horizontal_alignment = 1
+
+[node name="DescLabel" type="Label" parent="ModalLayer/ModalMargin/CenterBox/VictoryCard/VBox"]
+layout_mode = 2
+text = "You focused the light beams cleanly!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="FormulaLabel" type="Label" parent="ModalLayer/ModalMargin/CenterBox/VictoryCard/VBox"]
+layout_mode = 2
+text = "n₁ sin θ₁ = n₂ sin θ₂"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ButtonRow" type="HBoxContainer" parent="ModalLayer/ModalMargin/CenterBox/VictoryCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="NextButton" type="Button" parent="ModalLayer/ModalMargin/CenterBox/VictoryCard/VBox/ButtonRow"]
+layout_mode = 2
+focus_mode = 0
+text = "Next Puzzle"
+
+[node name="ReplayButton" type="Button" parent="ModalLayer/ModalMargin/CenterBox/VictoryCard/VBox/ButtonRow"]
+layout_mode = 2
+focus_mode = 0
+text = "Replay"
+
+[node name="MenuButton" type="Button" parent="ModalLayer/ModalMargin/CenterBox/VictoryCard/VBox/ButtonRow"]
+layout_mode = 2
+focus_mode = 0
+text = "Menu"
