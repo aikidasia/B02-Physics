@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Gorge Bridge Builder</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bp-navy: #0e2439;
+      --bp-navy-glass: rgba(14, 36, 57, 0.90);
+      --bp-panel: rgba(16, 42, 67, 0.92);
+      --bp-border: rgba(147, 197, 253, 0.42);
+      --bp-accent: #f59e0b;
+      --bp-accent-bright: #fbbf24;
+      --bp-cream: #f8fafc;
+      --bp-muted: #bae6fd;
+      --bp-tension: #38bdf8;
+      --bp-compression: #f43f5e;
+      --bp-ok: #34d399;
+      --bp-danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0e2439;
+      font-family: 'ChakraPetch', sans-serif;
+      color: var(--bp-cream);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Blueprint Telemetry Bar */
+    #top-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .bp-card {
+      background: var(--bp-panel);
+      border: 1.5px solid var(--bp-border);
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(6, 18, 30, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Engineer Badge + Level Info */
+    #engineer-panel {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px 6px 8px;
+      max-width: 390px;
+    }
+
+    #engineer-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      border: 2px solid var(--bp-accent);
+      background: #dbeafe;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .engineer-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .level-header-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #level-title {
+      font-size: 16px;
+      letter-spacing: 0.4px;
+      color: var(--bp-accent-bright);
+      white-space: nowrap;
+    }
+
+    #level-select-btn {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--bp-border);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--bp-muted);
+      cursor: pointer;
+    }
+    #level-select-btn:hover {
+      background: rgba(56, 189, 248, 0.3);
+      color: #fff;
+    }
+
+    #engineer-tip {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      line-height: 1.25;
+      color: #e0f2fe;
+    }
+
+    /* Center Telemetry Meters */
+    #telemetry-panel {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 7px 14px;
+      flex-wrap: wrap;
+    }
+
+    .meter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 118px;
+    }
+
+    .meter-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--bp-muted);
+    }
+
+    .meter-value {
+      font-weight: 700;
+      color: #fff;
+    }
+    .meter-value.over {
+      color: #fca5a5;
+    }
+    .meter-value.bonus {
+      color: var(--bp-ok);
+    }
+
+    .meter-track {
+      height: 7px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 4px;
+      transition: width 0.14s ease, background-color 0.14s ease;
+    }
+
+    #budget-fill { background: var(--bp-accent); }
+    #weight-fill { background: var(--bp-ok); }
+
+    /* Stress Legend & Audio Controls */
+    #right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #stress-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 11px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .swatch-tension {
+      background: var(--bp-tension);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+    }
+    .swatch-compression {
+      background: var(--bp-compression);
+      box-shadow: 0 0 8px rgba(244, 63, 94, 0.8);
+    }
+
+    .icon-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      min-width: 40px;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1.5px solid var(--bp-border);
+      background: var(--bp-panel);
+      color: var(--bp-cream);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    .icon-btn:hover {
+      background: rgba(30, 64, 100, 0.96);
+      border-color: #93c5fd;
+    }
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Bottom Drafting Toolbar */
+    #bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #tools-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+    }
+
+    .tool-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      min-height: 48px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(147, 197, 253, 0.28);
+      background: rgba(15, 33, 53, 0.72);
+      color: #dbeafe;
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+
+    .tool-btn:hover {
+      background: rgba(30, 58, 92, 0.88);
+      border-color: rgba(147, 197, 253, 0.65);
+    }
+
+    .tool-btn.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--bp-accent-bright);
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.5), inset 0 0 12px rgba(245, 158, 11, 0.18);
+    }
+
+    .tool-btn.delete-btn.active {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #f87171;
+      box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.5);
+    }
+
+    .tool-name {
+      font-size: 13px;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tool-meta {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--bp-muted);
+      margin-top: 1px;
+    }
+
+    .mat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .dot-road { background: #64748b; border: 1px solid #cbd5e1; }
+    .dot-wood { background: #d97706; border: 1px solid #fde68a; }
+    .dot-steel { background: #94a3b8; border: 1px solid #e2e8f0; }
+    .dot-delete { background: #ef4444; border: 1px solid #fecaca; }
+
+    #actions-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+    }
+
+    .action-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 46px;
+      padding: 0 13px;
+      border-radius: 6px;
+      border: 1.5px solid var(--bp-border);
+      background: rgba(15, 33, 53, 0.85);
+      color: var(--bp-cream);
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+    .action-btn:hover {
+      background: rgba(30, 64, 100, 0.95);
+      border-color: #93c5fd;
+    }
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+    .action-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    #btn-test {
+      min-width: 146px;
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      border-color: #6ee7b7;
+      color: #052e16;
+      font-size: 15px;
+      letter-spacing: 0.6px;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+    #btn-test:hover {
+      background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+    }
+    #btn-test.testing {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border-color: #fde68a;
+      color: #271502;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+    }
+
+    /* Live Stress / Flood Warning Pill */
+    #live-banner {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(14, 36, 57, 0.92);
+      border: 1.5px solid var(--bp-accent);
+      color: #fef3c7;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(14, 36, 57, 0.36) 0%, rgba(9, 24, 40, 0.72) 100%);
+      padding: 20px;
+      pointer-events: auto;
+    }
+
+    .title-card {
+      position: relative;
+      max-width: 560px;
+      width: 100%;
+      padding: 28px 30px 24px;
+      background:
+        linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        rgba(13, 35, 58, 0.94);
+      background-size: 24px 24px, 24px 24px, auto;
+      border: 2px solid #7dd3fc;
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(4, 12, 22, 0.65), inset 0 0 0 4px rgba(14, 36, 57, 0.85), inset 0 0 0 5px rgba(125, 211, 252, 0.3);
+      text-align: center;
+    }
+
+    .title-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .title-portrait {
+      width: 78px;
+      height: 78px;
+      border-radius: 10px;
+      border: 2.5px solid var(--bp-accent-bright);
+      background: #e0f2fe;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .title-text-block {
+      text-align: left;
+    }
+
+    .title-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--bp-tension);
+      margin-bottom: 4px;
+    }
+
+    .title-main {
+      font-size: 36px;
+      line-height: 1.05;
+      color: #fff;
+      text-shadow: 0 3px 0 rgba(7, 20, 34, 0.9);
+    }
+
+    .title-desc {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #dbeafe;
+      margin-bottom: 18px;
+    }
+
+    .title-legend-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      padding: 8px 12px;
+      background: rgba(8, 22, 36, 0.55);
+      border-radius: 8px;
+      border: 1px solid rgba(147, 197, 253, 0.25);
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      color: #e0f2fe;
+    }
+
+    #btn-start-game {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 13px 38px;
+      border-radius: 8px;
+      border: 2px solid #fde68a;
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #1c1002;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+    #btn-start-game:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    #btn-start-game:active {
+      transform: scale(0.97);
+    }
+
+    /* Result & Level Select Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 18, 30, 0.65);
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      max-width: 480px;
+      width: 100%;
+      padding: 22px 24px;
+      background: rgba(13, 35, 58, 0.96);
+      border: 2px solid #7dd3fc;
+      border-radius: 10px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+
+    .modal-title {
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+    .modal-title.win { color: var(--bp-ok); }
+    .modal-title.fail { color: #fda4af; }
+
+    .modal-subtitle {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: #dbeafe;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .stars-row {
+      font-size: 28px;
+      letter-spacing: 6px;
+      color: var(--bp-accent-bright);
+      margin-bottom: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .stat-box {
+      background: rgba(8, 22, 36, 0.65);
+      border: 1px solid rgba(147, 197, 253, 0.25);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .stat-box-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      color: var(--bp-muted);
+    }
+
+    .stat-box-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    .modal-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .level-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .level-item-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 7px;
+      border: 1.5px solid var(--bp-border);
+      background: rgba(15, 33, 53, 0.85);
+      color: #fff;
+      cursor: pointer;
+      font-family: 'ChakraPetch', sans-serif;
+      text-align: left;
+    }
+    .level-item-btn:hover {
+      border-color: var(--bp-accent-bright);
+      background: rgba(30, 58, 92, 0.95);
+    }
+    .level-item-btn.current {
+      border-color: var(--bp-accent-bright);
+      background: rgba(245, 158, 11, 0.16);
+    }
+    .level-item-meta {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--bp-muted);
+    }
+
+    /* Compact Phone Landscape & Narrow Editor Pane Responsive Rules */
+    @media (max-width: 900px) {
+      #engineer-tip { display: none; }
+      #engineer-avatar { width: 38px; height: 38px; }
+      #engineer-panel { padding: 4px 8px 4px 5px; }
+      #level-title { font-size: 14px; }
+      #telemetry-panel { gap: 10px; padding: 5px 10px; }
+      .meter-group { min-width: 96px; }
+      #stress-legend { display: none; }
+      .tool-btn { min-width: 64px; min-height: 44px; padding: 4px 7px; }
+      .tool-name { font-size: 12px; }
+      .action-btn { min-height: 44px; padding: 0 10px; font-size: 12px; }
+      #btn-test { min-width: 120px; font-size: 13.5px; }
+    }
+
+    @media (max-height: 440px) {
+      #hud-layer { padding: 6px 10px; }
+      .title-card { padding: 16px 20px; }
+      .title-portrait { width: 58px; height: 58px; }
+      .title-main { font-size: 26px; }
+      .title-desc { font-size: 12px; margin-bottom: 10px; }
+      .title-legend-row { margin-bottom: 12px; padding: 6px 10px; }
+      #btn-start-game { padding: 10px 28px; font-size: 17px; }
+      #live-banner { top: 54px; font-size: 11px; padding: 4px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="hud-layer">
+    <!-- Top Bar -->
+    <div id="top-bar" class="hidden">
+      <div id="engineer-panel" class="bp-card hud-interactive">
+        <img id="engineer-avatar" src="assets/sprites/engineer_portrait.png" alt="Civil Structural Engineer">
+        <div class="engineer-info">
+          <div class="level-header-row">
+            <span id="level-title">1. Narrow Creek</span>
+            <button id="level-select-btn" type="button">LEVELS</button>
+          </div>
+          <div id="engineer-tip">Drag between grid dots to build triangles!</div>
+        </div>
+      </div>
+
+      <div id="telemetry-panel" class="bp-card hud-interactive">
+        <div class="meter-group">
+          <div class="meter-label-row">
+            <span>BUDGET</span>
+            <span id="budget-text" class="meter-value">$0 / $1200</span>
+          </div>
+          <div class="meter-track"><div id="budget-fill" class="meter-fill"></div></div>
+        </div>
+        <div class="meter-group">
+          <div class="meter-label-row">
+            <span>WEIGHT BONUS</span>
+            <span id="weight-text" class="meter-value bonus">0 / 1400 kg</span>
+          </div>
+          <div class="meter-track"><div id="weight-fill" class="meter-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="right-controls" class="hud-interactive">
+        <div id="stress-legend" class="bp-card">
+          <span class="legend-item"><span class="legend-swatch swatch-tension"></span>Tension</span>
+          <span class="legend-item"><span class="legend-swatch swatch-compression"></span>Compression</span>
+        </div>
+        <button id="btn-hint" class="icon-btn" type="button" title="Toggle Blueprint Hint">HINT</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound">SFX</button>
+      </div>
+    </div>
+
+    <!-- Live Load Test Banner -->
+    <div id="live-banner" class="hidden">LOAD TEST ACTIVE — Peak Stress: 0%</div>
+
+    <!-- Bottom Drafting Toolbar -->
+    <div id="bottom-bar" class="hidden">
+      <div id="tools-group" class="bp-card hud-interactive">
+        <button class="tool-btn active" data-tool="road" type="button">
+          <span class="tool-name"><span class="mat-dot dot-road"></span>Road</span>
+          <span class="tool-meta">$90 · 110kg</span>
+        </button>
+        <button class="tool-btn" data-tool="wood" type="button">
+          <span class="tool-name"><span class="mat-dot dot-wood"></span>Wood</span>
+          <span class="tool-meta">$55 · 65kg</span>
+        </button>
+        <button class="tool-btn" data-tool="steel" type="button">
+          <span class="tool-name"><span class="mat-dot dot-steel"></span>Steel</span>
+          <span class="tool-meta">$135 · 140kg</span>
+        </button>
+        <button class="tool-btn delete-btn" data-tool="delete" type="button">
+          <span class="tool-name"><span class="mat-dot dot-delete"></span>Delete</span>
+          <span class="tool-meta">Tap / R-Click</span>
+        </button>
+      </div>
+
+      <div id="actions-group" class="bp-card hud-interactive">
+        <button id="btn-undo" class="action-btn" type="button">UNDO</button>
+        <button id="btn-clear" class="action-btn" type="button">CLEAR</button>
+        <button id="btn-test" class="action-btn" type="button">TEST BRIDGE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-header">
+        <img class="title-portrait" src="assets/sprites/engineer_portrait.png" alt="Civil Structural Engineer">
+        <div class="title-text-block">
+          <div class="title-tag">Structural Truss Lab</div>
+          <h1 class="title-main">Gorge Bridge Builder</h1>
+        </div>
+      </div>
+      <p class="title-desc">
+        Draft triangular wood-and-steel truss bridges across rushing river gorges. Stay under budget and weight limits so heavy freight trucks cross safely without snapping a single beam!
+      </p>
+      <div class="title-legend-row">
+        <span class="legend-item"><span class="legend-swatch swatch-tension"></span>Blue = Tension</span>
+        <span class="legend-item"><span class="legend-swatch swatch-compression"></span>Red = Compression</span>
+        <span class="legend-item">Rising Floodwaters Erode Low Piers</span>
+      </div>
+      <button id="btn-start-game" type="button">OPEN BLUEPRINT</button>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 id="result-title" class="modal-title win">BRIDGE CERTIFIED!</h2>
+      <div id="result-stars" class="stars-row">★★★</div>
+      <p id="result-subtitle" class="modal-subtitle">Freight truck crossed safely with zero snapped members.</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-box-label">COST / BUDGET</div>
+          <div id="stat-cost" class="stat-box-val">$820 / $1200</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">BRIDGE WEIGHT</div>
+          <div id="stat-weight" class="stat-box-val">980 / 1400 kg</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">PEAK STRESS</div>
+          <div id="stat-stress" class="stat-box-val">64%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">BONUS AWARDED</div>
+          <div id="stat-bonus" class="stat-box-val">+$250</div>
+        </div>
+      </div>
+      <div class="modal-buttons">
+        <button id="btn-retry-level" class="action-btn" type="button">EDIT BRIDGE</button>
+        <button id="btn-next-level" class="action-btn" style="background:#10b981;color:#052e16;border-color:#6ee7b7;" type="button">NEXT GORGE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Select Modal -->
+  <div id="level-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 class="modal-title" style="color:var(--bp-accent-bright);">SELECT RIVER GORGE</h2>
+      <div id="level-list" class="level-list"></div>
+      <div class="modal-buttons">
+        <button id="btn-close-levels" class="action-btn" type="button">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

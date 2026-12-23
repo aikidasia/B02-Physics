@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Cliffside Pulley Balance</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --stone-dark: #251c16;
+      --stone-panel: rgba(34, 26, 20, 0.90);
+      --stone-border: #8c6a43;
+      --brass: #e0a94f;
+      --brass-bright: #f6c96b;
+      --parchment: #f5ead6;
+      --parchment-muted: #cbb99a;
+      --steel: #6a7d8a;
+      --danger: #e84b3c;
+      --safe: #4cc978;
+      --water: #4eb8e6;
+      --vec-mg: #ff5b5b;
+      --vec-n: #47c2ff;
+      --vec-f: #ffae34;
+      --vec-t: #4be38a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #221a14;
+      font-family: 'ChakraPetch', sans-serif;
+      color: var(--parchment);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-root canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay container */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Architectural drafting plate styling */
+    .plate {
+      background: var(--stone-panel);
+      border: 2px solid var(--stone-border);
+      box-shadow: inset 0 1px 0 rgba(255, 224, 170, 0.16), 0 4px 14px rgba(0, 0, 0, 0.45);
+      border-radius: 6px;
+    }
+
+    /* Title Screen */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(180deg, rgba(24, 18, 13, 0.35) 0%, rgba(24, 18, 13, 0.62) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 26px 28px;
+      text-align: center;
+      background: rgba(31, 23, 17, 0.90);
+      border: 2px solid var(--brass);
+      border-radius: 8px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(246, 201, 107, 0.25);
+    }
+
+    .title-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--brass);
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px 0;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      font-weight: 700;
+      color: var(--parchment);
+      text-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
+      letter-spacing: 0.03em;
+    }
+
+    .title-desc {
+      margin: 0 auto 18px auto;
+      max-width: 440px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--parchment-muted);
+    }
+
+    .title-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 16px;
+      margin-bottom: 22px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 2px solid var(--stone-border);
+      border-radius: 5px;
+      background: #3b2d21;
+      color: var(--parchment);
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #4d3b2b;
+      border-color: var(--brass);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #e5ad4d 0%, #bd7d24 100%);
+      border-color: #f8d88a;
+      color: #1f140a;
+      text-shadow: 0 1px 0 rgba(255, 240, 200, 0.4);
+      font-size: 16px;
+      padding: 11px 24px;
+      min-height: 46px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #f2be61 0%, #cf8c2d 100%);
+      border-color: #fff0c2;
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, #c94637 0%, #942b20 100%);
+      border-color: #f0887c;
+      color: #fff5f0;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 13px;
+      min-height: 36px;
+    }
+
+    /* Top HUD */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .hud-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--parchment-muted);
+    }
+
+    .hud-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--parchment);
+    }
+
+    .badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .badge-dry {
+      background: rgba(224, 169, 79, 0.2);
+      border: 1px solid var(--brass);
+      color: var(--brass-bright);
+    }
+
+    .badge-wet {
+      background: rgba(78, 184, 230, 0.2);
+      border: 1px solid var(--water);
+      color: #9be2ff;
+    }
+
+    /* Bottom Control Deck */
+    #control-deck {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .ctrl-section {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .ctrl-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .ctrl-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--brass);
+    }
+
+    .ctrl-readout {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--parchment);
+      white-space: nowrap;
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      min-width: 44px;
+      min-height: 38px;
+      padding: 4px 8px;
+    }
+
+    input[type="range"].draft-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 140px;
+      height: 8px;
+      background: #17110c;
+      border: 1px solid var(--stone-border);
+      border-radius: 4px;
+      outline: none;
+    }
+
+    input[type="range"].draft-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
+      background: var(--brass);
+      border: 2px solid #fff0c2;
+      cursor: pointer;
+    }
+
+    .tension-bar-wrap {
+      width: 165px;
+      height: 12px;
+      background: #16100b;
+      border: 1px solid var(--stone-border);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tension-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--safe);
+      transition: width 0.1s ease, background 0.15s ease;
+    }
+
+    .status-line {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--parchment-muted);
+    }
+
+    /* Outcome Banner & Shop Modal */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(18, 13, 9, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 540px;
+      padding: 22px 24px;
+      background: rgba(34, 25, 18, 0.96);
+      border: 2px solid var(--brass);
+      border-radius: 8px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-title {
+      margin: 0 0 8px 0;
+      font-size: 26px;
+      color: var(--brass-bright);
+    }
+
+    .modal-body {
+      margin: 0 0 16px 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--parchment);
+    }
+
+    .physics-summary {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 10px 12px;
+      background: rgba(18, 13, 9, 0.65);
+      border: 1px solid var(--stone-border);
+      border-radius: 5px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .shop-card {
+      padding: 12px;
+      background: rgba(20, 15, 11, 0.78);
+      border: 2px solid var(--stone-border);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .shop-card.equipped {
+      border-color: var(--safe);
+      background: rgba(30, 50, 36, 0.45);
+    }
+
+    .shop-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--parchment);
+    }
+
+    .shop-spec {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--brass-bright);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast notification for static stall */
+    #stall-toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 8px 16px;
+      background: rgba(45, 32, 18, 0.94);
+      border: 2px solid var(--brass);
+      border-radius: 6px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: var(--brass-bright);
+      text-align: center;
+      pointer-events: none;
+      max-width: 90vw;
+    }
+
+    /* Responsive adjustments for editor pane (~820px) and phone landscape (844x390) */
+    @media (max-width: 960px) {
+      #ui-layer {
+        padding: 6px 8px;
+      }
+      #top-hud {
+        gap: 6px;
+        align-items: center;
+      }
+      .hud-group {
+        gap: 5px;
+        flex-wrap: nowrap;
+      }
+      .hud-plate {
+        padding: 4px 7px;
+        gap: 7px;
+      }
+      .hud-label {
+        font-size: 9px;
+      }
+      .hud-val {
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .badge {
+        font-size: 10px;
+        padding: 2px 5px;
+      }
+      .btn-sm {
+        padding: 4px 7px;
+        font-size: 11px;
+        min-height: 30px;
+      }
+      #control-deck {
+        padding: 6px 8px;
+        gap: 6px;
+        flex-wrap: nowrap;
+        align-items: center;
+      }
+      .ctrl-title {
+        font-size: 10px;
+      }
+      .ctrl-readout {
+        font-size: 11px;
+      }
+      input[type="range"].draft-slider {
+        width: 68px;
+      }
+      .step-btn {
+        min-width: 30px;
+        min-height: 30px;
+        font-size: 11px;
+        padding: 2px 4px;
+      }
+      .tension-bar-wrap {
+        width: 105px;
+        height: 9px;
+      }
+      .status-line {
+        font-size: 10px;
+      }
+      .btn-primary {
+        font-size: 12px;
+        padding: 6px 10px;
+        min-height: 34px;
+      }
+      #stall-toast {
+        top: 52px;
+        font-size: 11px;
+        padding: 5px 12px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .title-card {
+        padding: 14px 18px;
+      }
+      .title-heading {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      .title-desc {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .title-legend {
+        margin-bottom: 12px;
+        font-size: 11px;
+      }
+      .modal-box {
+        padding: 14px 16px;
+        max-height: 92dvh;
+        overflow-y: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-kicker">Quarry Engineering &amp; Mechanics</div>
+      <h1 class="title-heading">CLIFFSIDE PULLEY BALANCE</h1>
+      <p class="title-desc">
+        Haul heavy Carrara marble slabs up steep sandstone tracks using cliffside counterweight buckets.
+        Balance gravity, normal force, friction, and steel cable tension to lift safely without a runaway slide or snapped winch.
+      </p>
+      <div class="title-legend">
+        <span><i class="legend-dot" style="background:var(--vec-mg)"></i>Gravity (mg)</span>
+        <span><i class="legend-dot" style="background:var(--vec-n)"></i>Normal (N)</span>
+        <span><i class="legend-dot" style="background:var(--vec-f)"></i>Friction (f)</span>
+        <span><i class="legend-dot" style="background:var(--vec-t)"></i>Tension (T)</span>
+      </div>
+      <button id="btn-start" class="btn btn-primary" type="button">Start Quarry Shift</button>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-layer" class="hidden">
+    <!-- Top Bar -->
+    <div id="top-hud">
+      <div class="hud-group">
+        <div class="plate hud-plate interactive" id="hud-level-plate">
+          <div class="hud-stat">
+            <span class="hud-label" id="hud-level-num">Level 1 / 6</span>
+            <span class="hud-val" id="hud-level-name">Sunlit Ramp</span>
+          </div>
+          <span class="badge badge-dry" id="hud-track-badge">DRY μ=0.25</span>
+          <div class="hud-stat">
+            <span class="hud-label">Slab Mass</span>
+            <span class="hud-val" id="hud-slab-mass">120 kg</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Net Force</span>
+            <span class="hud-val" id="hud-net-force">0 N</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="plate hud-plate interactive">
+          <div class="hud-stat">
+            <span class="hud-label">Winch</span>
+            <span class="hud-val" id="hud-winch-tier">Mk I (1600 N)</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Credits</span>
+            <span class="hud-val" id="hud-credits" style="color:var(--brass-bright)">0 Cr</span>
+          </div>
+        </div>
+        <button id="btn-fbd-toggle" class="btn btn-sm interactive" type="button" title="Toggle Free-Body Diagram Values">FBD: Values</button>
+        <button id="btn-shop" class="btn btn-sm interactive" type="button">Winch Shop</button>
+        <button id="btn-mute" class="btn btn-sm interactive" type="button" title="Toggle Sound">Audio: On</button>
+      </div>
+    </div>
+
+    <!-- Bottom Winch Control Deck -->
+    <div id="control-deck" class="plate interactive">
+      <!-- Counterweight Mass Control -->
+      <div class="ctrl-section">
+        <div class="ctrl-header">
+          <span class="ctrl-title">COUNTERWEIGHT (M_c)</span>
+          <span class="ctrl-readout" id="ctrl-mc-val">80 kg</span>
+        </div>
+        <div class="ctrl-row">
+          <button class="btn step-btn" id="btn-mc-m50" type="button">-50</button>
+          <button class="btn step-btn" id="btn-mc-m10" type="button">-10</button>
+          <input id="slider-mc" class="draft-slider" type="range" min="10" max="500" step="5" value="80" aria-label="Counterweight mass in kg">
+          <button class="btn step-btn" id="btn-mc-p10" type="button">+10</button>
+          <button class="btn step-btn" id="btn-mc-p50" type="button">+50</button>
+        </div>
+      </div>
+
+      <!-- Slope Angle Control -->
+      <div class="ctrl-section" id="angle-ctrl-section">
+        <div class="ctrl-header">
+          <span class="ctrl-title">SLOPE ANGLE (θ)</span>
+          <span class="ctrl-readout" id="ctrl-angle-val">25° (Fixed)</span>
+        </div>
+        <div class="ctrl-row">
+          <button class="btn step-btn" id="btn-ang-m" type="button">-2°</button>
+          <input id="slider-angle" class="draft-slider" type="range" min="18" max="50" step="1" value="25" aria-label="Slope angle in degrees">
+          <button class="btn step-btn" id="btn-ang-p" type="button">+2°</button>
+        </div>
+      </div>
+
+      <!-- Tension Meter -->
+      <div class="ctrl-section">
+        <div class="ctrl-header">
+          <span class="ctrl-title">TENSION (T)</span>
+          <span class="ctrl-readout" id="ctrl-tension-val">784 / 1600 N</span>
+        </div>
+        <div class="tension-bar-wrap">
+          <div class="tension-bar-fill" id="tension-bar-fill"></div>
+        </div>
+        <div class="status-line" id="ctrl-accel-preview">Pred. a = 0.00 m/s²</div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="ctrl-section" style="justify-content:center;">
+        <div class="ctrl-row">
+          <button id="btn-release" class="btn btn-primary" type="button">Release Brake</button>
+          <button id="btn-reset" class="btn btn-sm" type="button">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stall Toast -->
+  <div id="stall-toast" class="hidden"></div>
+
+  <!-- Outcome / Shop Modal -->
+  <div id="modal-backdrop" class="hidden">
+    <div class="modal-box" id="modal-box">
+      <h2 class="modal-title" id="modal-title">Lift Complete!</h2>
+      <p class="modal-body" id="modal-body"></p>
+      <div class="physics-summary hidden" id="modal-physics"></div>
+      <div class="shop-grid hidden" id="modal-shop-grid"></div>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

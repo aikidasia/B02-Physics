@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Current Crossing Quest</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --wood-dark: #3a2315;
+      --wood-mid: #5a3822;
+      --wood-light: #7c4f31;
+      --parchment: #f6ebd4;
+      --parchment-dim: #e2cfa9;
+      --brass-bright: #f2c864;
+      --brass-mid: #c89436;
+      --brass-dark: #7a5418;
+      --river-teal: #1d7e8d;
+      --resultant-green: #58f29e;
+      --danger-red: #e8483c;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1a5f72;
+      font-family: 'VarelaRound', Georgia, serif;
+      color: var(--parchment);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .wood-plate {
+      background: linear-gradient(180deg, rgba(84, 51, 30, 0.94) 0%, rgba(53, 31, 18, 0.96) 100%);
+      border: 2px solid var(--brass-mid);
+      box-shadow:
+        0 4px 14px rgba(18, 10, 4, 0.55),
+        inset 0 1px 0 rgba(242, 200, 100, 0.35),
+        inset 0 -2px 6px rgba(24, 12, 5, 0.6);
+      border-radius: 10px;
+    }
+
+    .brass-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #2b180b;
+      background: linear-gradient(180deg, #f8d87a 0%, #d49b38 55%, #b57d22 100%);
+      border: 2px solid #ffe8a3;
+      border-radius: 9px;
+      padding: 10px 22px;
+      font-size: 18px;
+      min-height: 44px;
+      box-shadow:
+        0 4px 0 #6e4812,
+        0 6px 14px rgba(15, 8, 2, 0.45),
+        inset 0 1px 0 rgba(255, 250, 224, 0.75);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .brass-btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .brass-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #6e4812, 0 2px 6px rgba(15, 8, 2, 0.4);
+    }
+
+    .brass-btn.secondary {
+      color: var(--parchment);
+      background: linear-gradient(180deg, #6a442a 0%, #482b18 100%);
+      border-color: var(--brass-mid);
+      box-shadow: 0 3px 0 #26140a, 0 4px 10px rgba(15, 8, 2, 0.45);
+    }
+
+    .brass-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(0.45);
+    }
+
+    /* Gameplay HUD */
+    #hud-top {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #hud-top.visible {
+      display: flex;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Leave breathing room in top-left for phone host Play menu */
+    #hud-left {
+      padding-left: 4px;
+    }
+
+    .hud-pill {
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    .hud-label {
+      color: var(--brass-bright);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: block;
+    }
+
+    .hud-val {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 17px;
+      color: var(--parchment);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      color: var(--brass-bright);
+      background: linear-gradient(180deg, rgba(84, 51, 30, 0.94), rgba(53, 31, 18, 0.96));
+      border: 2px solid var(--brass-mid);
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Bottom HUD Bar: Brass Fuel Gauge + Vector Readout + Throttle */
+    #hud-bottom {
+      display: none;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #hud-bottom.visible {
+      display: flex;
+    }
+
+    /* Pulsing Brass Fuel Gauge */
+    #fuel-gauge-wrap {
+      position: relative;
+      width: 122px;
+      height: 122px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #68442a 0%, #3a2212 72%, #241309 100%);
+      border: 4px solid var(--brass-mid);
+      box-shadow:
+        0 6px 16px rgba(10, 5, 2, 0.65),
+        inset 0 0 12px rgba(0, 0, 0, 0.75);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    #fuel-gauge-wrap.low-fuel {
+      border-color: var(--danger-red);
+      animation: fuelPulse 0.65s ease-in-out infinite alternate;
+    }
+
+    @keyframes fuelPulse {
+      from {
+        box-shadow: 0 0 8px rgba(232, 72, 60, 0.55), 0 6px 16px rgba(10, 5, 2, 0.65), inset 0 0 14px rgba(232, 72, 60, 0.35);
+      }
+      to {
+        box-shadow: 0 0 26px rgba(255, 86, 68, 0.95), 0 6px 16px rgba(10, 5, 2, 0.65), inset 0 0 22px rgba(255, 72, 54, 0.75);
+      }
+    }
+
+    #fuel-gauge-svg {
+      width: 112px;
+      height: 112px;
+      display: block;
+    }
+
+    #fuel-low-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #ffdf8c;
+      text-shadow: 0 1px 2px #000;
+      white-space: nowrap;
+    }
+
+    #fuel-gauge-wrap.low-fuel #fuel-low-badge {
+      color: #ff8e84;
+    }
+
+    /* Vector Legend & Telemetry Strip */
+    #vector-bar {
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .vec-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .vec-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      flex-shrink: 0;
+    }
+
+    .vec-swatch.boat { background: #ffbe3b; }
+    .vec-swatch.current { background: #4de2ff; }
+    .vec-swatch.resultant { background: #58f29e; }
+
+    #controls-hint {
+      padding: 7px 12px;
+      font-size: 13px;
+      color: var(--parchment-dim);
+      text-align: right;
+    }
+
+    #throttle-control {
+      pointer-events: auto;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #throttle-btn {
+      padding: 7px 14px;
+      font-size: 14px;
+      min-height: 44px;
+    }
+
+    /* Fullscreen Modal Layer (Title, Crossing Complete / Upgrade Shop, Retry) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      background: radial-gradient(circle at center, rgba(16, 44, 56, 0.25) 0%, rgba(12, 26, 36, 0.62) 100%);
+    }
+
+    .overlay-backdrop.visible {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(680px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      padding: 22px 26px;
+      text-align: center;
+    }
+
+    .title-card {
+      width: min(560px, 100%);
+      padding: 26px 28px;
+      background: linear-gradient(180deg, rgba(64, 38, 22, 0.91) 0%, rgba(40, 23, 13, 0.94) 100%);
+    }
+
+    .game-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 1.08;
+      margin: 0 0 8px 0;
+      color: #ffe59c;
+      text-shadow: 0 3px 0 #3a200c, 0 5px 14px rgba(0, 0, 0, 0.6);
+    }
+
+    .subtitle {
+      font-size: 15px;
+      color: var(--parchment);
+      margin: 0 0 18px 0;
+      line-height: 1.45;
+    }
+
+    .physics-tip {
+      background: rgba(20, 48, 58, 0.65);
+      border: 1px solid rgba(93, 218, 235, 0.45);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 0 0 20px 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #dcf7ff;
+    }
+
+    .modal-heading {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(24px, 4vw, 34px);
+      margin: 0 0 6px 0;
+      color: #ffe59c;
+      text-shadow: 0 2px 0 #3a200c;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 12px 0 18px 0;
+    }
+
+    .stat-chip {
+      background: rgba(28, 15, 8, 0.65);
+      border: 1px solid var(--brass-mid);
+      border-radius: 8px;
+      padding: 8px 14px;
+      min-width: 112px;
+    }
+
+    .stat-chip .hud-label {
+      font-size: 11px;
+    }
+
+    .stat-chip .hud-val {
+      font-size: 20px;
+    }
+
+    /* Upgrade Shop Grid */
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px 0;
+      text-align: left;
+    }
+
+    .upgrade-card {
+      background: rgba(34, 19, 10, 0.78);
+      border: 1.5px solid var(--brass-mid);
+      border-radius: 9px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .upgrade-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 17px;
+      color: #ffe59c;
+      margin: 0;
+    }
+
+    .upgrade-desc {
+      font-size: 12.5px;
+      color: var(--parchment-dim);
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    .tier-pips {
+      display: flex;
+      gap: 5px;
+    }
+
+    .tier-pip {
+      height: 7px;
+      flex: 1;
+      border-radius: 4px;
+      background: rgba(255, 232, 163, 0.18);
+      border: 1px solid rgba(200, 148, 54, 0.5);
+    }
+
+    .tier-pip.filled {
+      background: linear-gradient(90deg, #f5cf67, #e09d30);
+      border-color: #fff0bd;
+    }
+
+    .upgrade-btn {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 14px;
+      min-height: 44px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    /* Compact Phone Landscape Adjustments (844x390 and narrow viewports) */
+    @media (max-height: 460px), (max-width: 720px) {
+      #ui-root {
+        padding: 8px 10px;
+      }
+      #hud-left {
+        padding-left: 44px;
+      }
+      .hud-pill {
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+      .hud-val {
+        font-size: 15px;
+      }
+      #fuel-gauge-wrap {
+        width: 92px;
+        height: 92px;
+      }
+      #fuel-gauge-svg {
+        width: 84px;
+        height: 84px;
+      }
+      #vector-bar {
+        padding: 5px 10px;
+        gap: 9px;
+        font-size: 12px;
+      }
+      #controls-hint {
+        display: none;
+      }
+      .modal-card {
+        padding: 14px 16px;
+      }
+      .shop-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .upgrade-card {
+        padding: 9px;
+      }
+      .upgrade-title {
+        font-size: 15px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .shop-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top">
+      <div class="hud-group" id="hud-left">
+        <div class="wood-plate hud-pill">
+          <div>
+            <span class="hud-label">Crossing</span>
+            <span class="hud-val" id="hud-level">1/6 · Willow Bend</span>
+          </div>
+        </div>
+        <div class="wood-plate hud-pill">
+          <div>
+            <span class="hud-label">Gold</span>
+            <span class="hud-val" id="hud-gold">0</span>
+          </div>
+        </div>
+        <div class="wood-plate hud-pill">
+          <div>
+            <span class="hud-label">Score</span>
+            <span class="hud-val" id="hud-score">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group" id="hud-right">
+        <button class="icon-btn" id="btn-retry" title="Retry Crossing (R)" aria-label="Retry Crossing">↻</button>
+        <button class="icon-btn" id="btn-mute" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+      </div>
+    </div>
+
+    <!-- Bottom HUD -->
+    <div id="hud-bottom">
+      <!-- Pulsing Brass Fuel Gauge -->
+      <div id="fuel-gauge-wrap" aria-label="Fuel Gauge">
+        <svg id="fuel-gauge-svg" viewBox="0 0 120 120">
+          <!-- Dial Face -->
+          <circle cx="60" cy="60" r="53" fill="#23160c" stroke="#9e7228" stroke-width="2" />
+          <!-- Fuel Arc Track -->
+          <path d="M 22 86 A 45 45 0 1 1 98 86" fill="none" stroke="#47301e" stroke-width="9" stroke-linecap="round" />
+          <!-- Danger Low-Fuel Zone -->
+          <path d="M 22 86 A 45 45 0 0 1 20 50" fill="none" stroke="#a62c22" stroke-width="9" stroke-linecap="round" opacity="0.7" />
+          <!-- Active Fuel Arc -->
+          <path id="fuel-arc" d="M 22 86 A 45 45 0 1 1 98 86" fill="none" stroke="#f0be54" stroke-width="9" stroke-linecap="round" stroke-dasharray="198" stroke-dashoffset="0" />
+          <!-- Brass Center Cap & Needle -->
+          <g id="fuel-needle" transform="rotate(125 60 60)">
+            <polygon points="57,60 63,60 60,18" fill="#ffe296" stroke="#47280a" stroke-width="1" />
+          </g>
+          <circle cx="60" cy="60" r="8" fill="#d9a13b" stroke="#47280a" stroke-width="2" />
+          <text x="60" y="45" text-anchor="middle" fill="#e6cfa4" font-size="10" font-weight="700" letter-spacing="1">FUEL</text>
+          <text id="fuel-pct-text" x="60" y="83" text-anchor="middle" fill="#fff0c9" font-size="13" font-weight="700">100%</text>
+        </svg>
+        <span id="fuel-low-badge">STEAM</span>
+      </div>
+
+      <!-- Relative Velocity Readout -->
+      <div class="wood-plate" id="vector-bar">
+        <div class="vec-item">
+          <span class="vec-swatch boat"></span>
+          <span>Boat <strong id="vec-boat-val">0</strong></span>
+        </div>
+        <div class="vec-item">
+          <span class="vec-swatch current"></span>
+          <span>Current <strong id="vec-curr-val">110</strong></span>
+        </div>
+        <div class="vec-item">
+          <span class="vec-swatch resultant"></span>
+          <span>Resultant <strong id="vec-res-val">0</strong></span>
+        </div>
+        <div class="vec-item">
+          <span>Heading <strong id="vec-hdg-val">0°</strong></span>
+        </div>
+      </div>
+
+      <!-- Throttle + Hint -->
+      <div class="hud-group">
+        <div class="wood-plate" id="controls-hint">
+          <span id="hint-text">A/D Steer · W/S Throttle · Drag to Aim</span>
+        </div>
+        <div class="wood-plate" id="throttle-control">
+          <button class="brass-btn" id="throttle-btn">FULL STEAM</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div class="overlay-backdrop visible" id="title-overlay">
+    <div class="wood-plate modal-card title-card">
+      <h1 class="game-title">Current Crossing Quest</h1>
+      <p class="subtitle">Take the wooden helm and ferry passengers across rushing rivers and crosswind straits before your steam fuel runs dry.</p>
+      <div class="physics-tip">
+        <strong>Captain's Vector Rule:</strong> Heading straight across lets the current sweep you downstream! Aim <strong>upstream</strong> until the glowing green <strong>Resultant Arrow</strong> points straight at the Rescue Pier.
+      </div>
+      <div class="modal-actions">
+        <button class="brass-btn" id="btn-start" disabled>Loading River...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crossing Complete / Upgrade Shop Overlay -->
+  <div class="overlay-backdrop" id="shop-overlay">
+    <div class="wood-plate modal-card">
+      <h2 class="modal-heading" id="shop-heading">Docking Complete!</h2>
+      <p class="subtitle" id="shop-sub">Safe arrival at the Rescue Pier! Tune your steamboat before the next crossing.</p>
+      <div class="stats-row">
+        <div class="stat-chip">
+          <span class="hud-label">Crossing Reward</span>
+          <span class="hud-val" id="shop-reward">+0 Gold</span>
+        </div>
+        <div class="stat-chip">
+          <span class="hud-label">Fuel Remaining</span>
+          <span class="hud-val" id="shop-fuel">0%</span>
+        </div>
+        <div class="stat-chip">
+          <span class="hud-label">Treasury</span>
+          <span class="hud-val" id="shop-gold">0 Gold</span>
+        </div>
+      </div>
+      <div class="shop-grid" id="shop-grid"></div>
+      <div class="modal-actions">
+        <button class="brass-btn" id="btn-next-level">Next Crossing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crossing Failed / Game Over Overlay -->
+  <div class="overlay-backdrop" id="fail-overlay">
+    <div class="wood-plate modal-card title-card">
+      <h2 class="modal-heading" id="fail-heading">Swept Downstream!</h2>
+      <p class="subtitle" id="fail-reason">The river current carried the ferry past the Rescue Pier. Aim further upstream to cancel the drift!</p>
+      <div class="stats-row">
+        <div class="stat-chip">
+          <span class="hud-label">Crossing</span>
+          <span class="hud-val" id="fail-level">1/6</span>
+        </div>
+        <div class="stat-chip">
+          <span class="hud-label">Score</span>
+          <span class="hud-val" id="fail-score">0</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="brass-btn" id="btn-fail-retry">Retry Crossing</button>
+        <button class="brass-btn secondary" id="btn-fail-shop">Tune Engine</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
