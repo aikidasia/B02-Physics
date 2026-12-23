@@ -1,0 +1,187 @@
+import { LevelDef } from './types';
+
+export const LEVELS: LevelDef[] = [
+  {
+    id: 1,
+    title: 'Arctic Cabin Basics',
+    subtitle: 'Stop Conduction Leaks',
+    biome: 'arctic',
+    scienceTopic: 'Conduction',
+    hint: 'Metal beams conduct warmth straight into the -25°C snow! Replace them with Air Gap Insulation.',
+    winInsight: 'Conduction transfers heat through solid materials. Trapped air gaps conduct very poorly, keeping your cabin cozy!',
+    budget: 150,
+    threeStarBudgetLeft: 25,
+    twoStarBudgetLeft: 10,
+    hasSolarFlare: false,
+    cols: 12,
+    rows: 7,
+    layout: [
+      'CCCCCCCCCCCC',
+      'CC##m##m##CC',
+      'CCmAAAAAAmCC',
+      'CCmAAAAAAmCC',
+      'CCmAASAAAmCC',
+      'CC########CC',
+      'CCCCCCCCCCCC',
+    ],
+    zones: [
+      { id: 'A', label: 'Arctic Cabin', minTemp: 18, maxTemp: 30, icon: 'cabin' },
+    ],
+    appliances: [
+      { col: 5, row: 4, frame: 0 }, // Potbelly stove
+    ],
+    irEmitters: [],
+  },
+  {
+    id: 2,
+    title: 'Loft Convection Drafts',
+    subtitle: 'Seal Walls & Route Warm Air',
+    biome: 'arctic',
+    scienceTopic: 'Convection',
+    hint: 'Seal the freezing open drafts on the outer walls with Air Gap, then place Convection Vents in the ceiling above the stove so warm air rises to the Loft!',
+    winInsight: 'Convection moves heat through fluids and air: warm air is less dense and rises upward through open vents!',
+    budget: 130,
+    threeStarBudgetLeft: 35,
+    twoStarBudgetLeft: 15,
+    hasSolarFlare: false,
+    cols: 12,
+    rows: 7,
+    layout: [
+      'CCCCCCCCCCCC',
+      'CC########CC',
+      'CC.BBBBBBmCC',
+      'CC##iii###CC',
+      'CC.AASAAA#CC',
+      'CC########CC',
+      'CCCCCCCCCCCC',
+    ],
+    zones: [
+      { id: 'A', label: 'Lower Cabin', minTemp: 18, maxTemp: 32, icon: 'cabin' },
+      { id: 'B', label: 'Upper Loft', minTemp: 18, maxTemp: 28, icon: 'cabin' },
+    ],
+    appliances: [
+      { col: 5, row: 4, frame: 0 }, // Stove downstairs
+      { col: 7, row: 2, frame: 2 }, // Research thermometer in loft
+    ],
+    irEmitters: [],
+  },
+  {
+    id: 3,
+    title: 'Desert Solar Oven',
+    subtitle: 'Trap Radiation & Isolate Sensors',
+    biome: 'desert',
+    scienceTopic: 'Radiation & Conduction',
+    hint: 'Line the Solar Cooker wall with Mirror Foil to trap heat, replace the Metal divider with Air Gap, and shield the Sensor Bay roof with Mirror Foil!',
+    winInsight: 'Radiation travels as invisible infrared waves through space and glass. Mirror Foil bounces radiation while Air Gaps stop conduction!',
+    budget: 170,
+    threeStarBudgetLeft: 30,
+    twoStarBudgetLeft: 10,
+    hasSolarFlare: false,
+    cols: 12,
+    rows: 7,
+    layout: [
+      'HHHHHHHHHHHH',
+      'H#GGGGG#..#H',
+      'H.KKKKKmBB#H',
+      'H.KKKKKmBB#H',
+      'H.KKKKKmBB#H',
+      'H##########H',
+      'HHHHHHHHHHHH',
+    ],
+    zones: [
+      { id: 'A', label: 'Solar Cooker', minTemp: 125, maxTemp: null, icon: 'cooker' },
+      { id: 'B', label: 'Sensor Bay', minTemp: null, maxTemp: 46, icon: 'sensor' },
+    ],
+    appliances: [
+      { col: 4, row: 4, frame: 1 }, // Solar cooking pot
+      { col: 9, row: 4, frame: 2 }, // Sensor console
+    ],
+    irEmitters: [
+      { col: 2, row: 0, dx: 0, dy: 1 },
+      { col: 3, row: 0, dx: 0, dy: 1 },
+      { col: 4, row: 0, dx: 0, dy: 1 },
+      { col: 5, row: 0, dx: 0, dy: 1 },
+      { col: 6, row: 0, dx: 0, dy: 1 },
+      { col: 8, row: 0, dx: 0, dy: 1 },
+      { col: 9, row: 0, dx: 0, dy: 1 },
+    ],
+  },
+  {
+    id: 4,
+    title: 'Solar Flare Spike',
+    subtitle: 'Survive Intense Radiant Spikes',
+    biome: 'desert',
+    scienceTopic: 'Radiation Shielding',
+    hint: 'A Solar Flare blasts 2.6x IR radiation! Shield the Habitat roof with Mirror Foil, insulate the divider with Air Gap, and trap heat in the Collector!',
+    winInsight: 'Reflective foil shields bounce away sudden solar flare radiation before it can turn into conducted heat inside your habitat!',
+    budget: 215,
+    threeStarBudgetLeft: 25,
+    twoStarBudgetLeft: 10,
+    hasSolarFlare: true,
+    cols: 12,
+    rows: 7,
+    layout: [
+      'HHHHHHHHHHHH',
+      'H#....##GG#H',
+      'H#AAAAmQQQ.H',
+      'H#AAAAmQQQ.H',
+      'H#AAAAmQQQ.H',
+      'H##########H',
+      'HHHHHHHHHHHH',
+    ],
+    zones: [
+      { id: 'A', label: 'Habitat Pod', minTemp: null, maxTemp: 46, icon: 'sensor' },
+      { id: 'B', label: 'Solar Collector', minTemp: 120, maxTemp: null, icon: 'cooker' },
+    ],
+    appliances: [
+      { col: 3, row: 4, frame: 2 }, // Habitat sensor console
+      { col: 8, row: 4, frame: 1 }, // Collector pot
+    ],
+    irEmitters: [
+      { col: 2, row: 0, dx: 0, dy: 1 },
+      { col: 3, row: 0, dx: 0, dy: 1 },
+      { col: 4, row: 0, dx: 0, dy: 1 },
+      { col: 5, row: 0, dx: 0, dy: 1 },
+      { col: 8, row: 0, dx: 0, dy: 1 },
+      { col: 9, row: 0, dx: 0, dy: 1 },
+    ],
+  },
+  {
+    id: 5,
+    title: 'Master Thermal Haven',
+    subtitle: 'Bridge Arctic Cold & Desert Sun',
+    biome: 'haven',
+    scienceTopic: 'All 3 Heat Transfers',
+    hint: 'Seal the icy left wall with Air Gap, use 1 Metal Bridge in the center divider to share warmth from the Solar Kiln, and insulate the rest of the divider!',
+    winInsight: 'Master thermal architects combine all three: Air Gaps block Arctic conduction, Foil traps solar radiation, and a tuned Metal Bridge shares just enough warmth!',
+    budget: 200,
+    threeStarBudgetLeft: 35,
+    twoStarBudgetLeft: 15,
+    hasSolarFlare: true,
+    cols: 14,
+    rows: 7,
+    layout: [
+      'CCCCCCCHHHHHHH',
+      'CC####.#GGGG#H',
+      'C.AAAA.QQQQQ.H',
+      'C.AAAA.QQQQQ.H',
+      'C.AAAA.QQQQQ.H',
+      'CC###########H',
+      'CCCCCCCHHHHHHH',
+    ],
+    zones: [
+      { id: 'A', label: 'Arctic Quarters', minTemp: 16, maxTemp: 36, icon: 'cabin' },
+      { id: 'B', label: 'Solar Kiln', minTemp: 125, maxTemp: null, icon: 'cooker' },
+    ],
+    appliances: [
+      { col: 3, row: 4, frame: 2 }, // Arctic quarters monitor
+      { col: 9, row: 4, frame: 1 }, // Desert kiln cooker
+    ],
+    irEmitters: [
+      { col: 8, row: 0, dx: 0, dy: 1 },
+      { col: 9, row: 0, dx: 0, dy: 1 },
+      { col: 10, row: 0, dx: 0, dy: 1 },
+      { col: 11, row: 0, dx: 0, dy: 1 },
+    ],
+  },
+];

@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Spring Calibration Pinball — Hooke's Law</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070b1a;
+      --panel-bg: rgba(9, 15, 36, 0.92);
+      --panel-border: rgba(34, 211, 238, 0.42);
+      --cyan: #22d3ee;
+      --magenta: #f472b6;
+      --amber: #fbbf24;
+      --lime: #4ade80;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #game-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #phaser-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #phaser-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #hud-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    /* Top Arcade Score Bar (left playfield area only) */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: calc(100% - 316px);
+      gap: 8px;
+      padding-left: 4px;
+    }
+
+    .stat-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: linear-gradient(180deg, rgba(14, 24, 56, 0.9), rgba(7, 12, 30, 0.94));
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      border-radius: 6px;
+      padding: 5px 10px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+    }
+
+    .stat-pill.amber {
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+    .stat-pill.amber .stat-label { color: var(--amber); }
+    .stat-pill.amber .stat-val { text-shadow: 0 0 8px rgba(251, 191, 36, 0.55); }
+
+    .stat-pill.magenta {
+      border-color: rgba(244, 114, 182, 0.55);
+    }
+    .stat-pill.magenta .stat-label { color: var(--magenta); }
+
+    #mute-btn {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(18, 30, 68, 0.92), rgba(9, 15, 36, 0.95));
+      border: 1.5px solid rgba(34, 211, 238, 0.55);
+      color: var(--cyan);
+      border-radius: 6px;
+      padding: 6px 12px;
+      min-height: 36px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+    #mute-btn:hover {
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+    #mute-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Right Calibration Console */
+    #calibration-panel {
+      pointer-events: auto;
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      right: max(10px, env(safe-area-inset-right));
+      bottom: max(10px, env(safe-area-inset-bottom));
+      width: 300px;
+      background: linear-gradient(180deg, rgba(11, 18, 44, 0.95), rgba(6, 10, 26, 0.97));
+      border: 2px solid var(--panel-border);
+      border-radius: 10px;
+      box-shadow: 0 0 24px rgba(14, 165, 233, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(34, 211, 238, 0.28);
+      padding-bottom: 5px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .formula-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--amber);
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+
+    /* Force vs Stretch Graph Box */
+    .graph-wrap {
+      position: relative;
+      width: 100%;
+      height: 158px;
+      background: #050916;
+      border: 1.5px solid rgba(34, 211, 238, 0.35);
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    #force-graph {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Live Physics Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tel-cell {
+      background: rgba(15, 23, 52, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 5px;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .tel-cell.highlight {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(34, 26, 12, 0.45);
+    }
+
+    .tel-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .tel-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .tel-cell.highlight .tel-value {
+      color: var(--amber);
+    }
+
+    /* Spring Selector */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .spring-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .spring-btn {
+      background: rgba(14, 22, 50, 0.9);
+      border: 1.5px solid rgba(148, 163, 184, 0.3);
+      border-radius: 6px;
+      padding: 6px 8px;
+      min-height: 44px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .spring-btn:hover {
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+    .spring-btn:active {
+      transform: scale(0.97);
+    }
+
+    .spring-btn .sp-name {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .spring-btn .sp-k {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .spring-btn.active {
+      background: rgba(20, 38, 78, 0.98);
+      border-width: 2px;
+      box-shadow: 0 0 12px var(--sp-glow, rgba(34, 211, 238, 0.5));
+    }
+
+    /* Pull-back Distance Control */
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    #stretch-slider {
+      width: 100%;
+      height: 26px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    /* Action Buttons */
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      min-height: 46px;
+      border-radius: 7px;
+      border: 2px solid transparent;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      transition: transform 0.1s, filter 0.15s, box-shadow 0.15s;
+    }
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    #launch-btn {
+      background: linear-gradient(180deg, #f59e0b, #d97706);
+      border-color: #fde68a;
+      color: #0b1022;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
+    }
+    #launch-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    #brake-btn {
+      background: linear-gradient(180deg, #0891b2, #0e7490);
+      border-color: #67e8f9;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+    #brake-btn.braking {
+      background: linear-gradient(180deg, #22d3ee, #06b6d4);
+      color: #04101e;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.85);
+    }
+    #brake-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .btn-sub {
+      font-size: 10px;
+      opacity: 0.85;
+      font-weight: 700;
+    }
+
+    /* Brake charge meter */
+    .brake-meter-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 3px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    #brake-meter-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #06b6d4, #67e8f9);
+      box-shadow: 0 0 8px #22d3ee;
+      transition: width 0.05s linear;
+    }
+
+    /* Bottom Playfield Hint Strip */
+    #bottom-hint {
+      width: calc(100% - 316px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hint-chip {
+      background: rgba(8, 13, 32, 0.82);
+      border: 1px solid rgba(34, 211, 238, 0.32);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+    .hint-chip strong {
+      color: var(--cyan);
+    }
+
+    /* Title Overlay (Live Animated Scene Behind) */
+    #title-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 42% 48%, rgba(10, 18, 46, 0.52), rgba(4, 7, 18, 0.84));
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    #title-overlay.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .title-frame {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(12, 20, 48, 0.94), rgba(6, 10, 26, 0.97));
+      border: 2px solid var(--cyan);
+      border-radius: 14px;
+      padding: 24px 28px;
+      text-align: center;
+      box-shadow: 0 0 42px rgba(34, 211, 238, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: var(--amber);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      margin: 0 0 8px 0;
+      font-size: clamp(26px, 4.5vw, 40px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.7), 0 3px 0 #0f172a;
+      text-transform: uppercase;
+    }
+
+    .title-sub {
+      margin: 0 0 16px 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .title-formulas {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .formula-chip {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 6px;
+      background: rgba(15, 23, 52, 0.9);
+      border: 1.5px solid rgba(244, 114, 182, 0.55);
+      color: #f8fafc;
+    }
+    .formula-chip.cyan {
+      border-color: rgba(34, 211, 238, 0.6);
+      color: var(--cyan);
+    }
+    .formula-chip.amber {
+      border-color: rgba(251, 191, 36, 0.6);
+      color: var(--amber);
+    }
+
+    #start-btn {
+      min-width: 210px;
+      min-height: 52px;
+      padding: 12px 28px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #061024;
+      background: linear-gradient(180deg, #38bdf8, #22d3ee);
+      border: 2px solid #e0f2fe;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.55);
+      transition: transform 0.12s, box-shadow 0.15s;
+    }
+    #start-btn:hover {
+      box-shadow: 0 0 32px rgba(34, 211, 238, 0.85);
+      transform: translateY(-1px);
+    }
+    #start-btn:active {
+      transform: scale(0.97);
+    }
+
+    .title-controls {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    #hud-layer.hidden {
+      display: none;
+    }
+
+    /* Compact Landscape Phone & Narrow Editor Pane Responsive Adjustments */
+    @media (max-width: 900px) {
+      #calibration-panel {
+        width: 248px;
+        padding: 8px 9px;
+        gap: 6px;
+      }
+      #top-bar, #bottom-hint {
+        width: calc(100% - 260px);
+      }
+      .graph-wrap {
+        height: 122px;
+      }
+      .stat-pill {
+        padding: 4px 7px;
+      }
+      .stat-val {
+        font-size: 14px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #calibration-panel {
+        width: 256px;
+        padding: 5px 7px;
+        gap: 3px;
+        overflow-y: hidden;
+      }
+      #top-bar, #bottom-hint {
+        width: calc(100% - 268px);
+      }
+      .panel-header {
+        padding-bottom: 2px;
+      }
+      .panel-title {
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .formula-badge {
+        font-size: 10px;
+        padding: 1px 4px;
+        white-space: nowrap;
+      }
+      .graph-wrap {
+        height: 76px;
+      }
+      .telemetry-grid {
+        gap: 3px;
+      }
+      .tel-cell {
+        padding: 2px 5px;
+      }
+      .tel-label {
+        font-size: 9px;
+      }
+      .tel-value {
+        font-size: 11px;
+      }
+      .section-label {
+        font-size: 10px;
+      }
+      .spring-grid {
+        gap: 4px;
+      }
+      .spring-btn {
+        min-height: 30px;
+        padding: 2px 6px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .spring-btn .sp-name {
+        font-size: 10px;
+      }
+      .spring-btn .sp-k {
+        font-size: 10px;
+      }
+      #stretch-slider {
+        height: 18px;
+      }
+      .brake-meter-track {
+        height: 4px;
+      }
+      .action-row {
+        gap: 6px;
+      }
+      .action-btn {
+        min-height: 36px;
+        font-size: 11px;
+      }
+      .btn-sub {
+        font-size: 9px;
+      }
+      .title-frame {
+        padding: 14px 18px;
+      }
+      .title-sub {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .title-formulas {
+        margin-bottom: 12px;
+      }
+      #bottom-hint {
+        display: none;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root">
+    <div id="phaser-container"></div>
+
+    <!-- Diegetic Arcade HUD Overlay -->
+    <div id="hud-layer" class="hidden">
+      <div id="top-bar">
+        <div class="stat-group">
+          <div class="stat-pill amber">
+            <span class="stat-label">Score</span>
+            <span class="stat-val" id="hud-score">0</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Launches</span>
+            <span class="stat-val" id="hud-launches">0</span>
+          </div>
+          <div class="stat-pill magenta">
+            <span class="stat-label">Streak</span>
+            <span class="stat-val" id="hud-streak">0</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Accuracy</span>
+            <span class="stat-val" id="hud-accuracy">--%</span>
+          </div>
+        </div>
+        <button id="mute-btn" type="button" aria-label="Toggle audio">AUDIO ON</button>
+      </div>
+
+      <div id="bottom-hint">
+        <div class="hint-chip" id="control-hint">
+          <strong>Drag Plunger</strong> or <strong>Arrows</strong> to stretch • <strong>Enter</strong> Launch • <strong>Space</strong> Gravity Brake
+        </div>
+      </div>
+
+      <!-- Right-Side Calibration Console -->
+      <aside id="calibration-panel" aria-label="Spring Calibration Console">
+        <div class="panel-header">
+          <span class="panel-title">Force vs. Stretch</span>
+          <span class="formula-badge">F = -kx</span>
+        </div>
+
+        <div class="graph-wrap">
+          <canvas id="force-graph"></canvas>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="tel-cell">
+            <span class="tel-label">Spring k</span>
+            <span class="tel-value" id="tel-k">80 N/m</span>
+          </div>
+          <div class="tel-cell">
+            <span class="tel-label">Pull-back x</span>
+            <span class="tel-value" id="tel-x">0.30 m</span>
+          </div>
+          <div class="tel-cell">
+            <span class="tel-label">Force F = kx</span>
+            <span class="tel-value" id="tel-f">24.0 N</span>
+          </div>
+          <div class="tel-cell highlight">
+            <span class="tel-label">PE_s = ½kx²</span>
+            <span class="tel-value" id="tel-pe">3.60 J</span>
+          </div>
+        </div>
+
+        <div class="section-label">
+          <span>Select Spring (1–4)</span>
+          <span id="tel-target-pe" style="color: #fbbf24;">GOAL: ~7.5 J</span>
+        </div>
+
+        <div class="spring-grid" id="spring-buttons"></div>
+
+        <div class="slider-block">
+          <div class="section-label">
+            <span>Compression (x)</span>
+            <span id="tel-v0" style="color: #22d3ee;">v₀ = 5.37 m/s</span>
+          </div>
+          <input id="stretch-slider" type="range" min="0.08" max="0.50" step="0.01" value="0.30" aria-label="Spring compression distance in meters">
+        </div>
+
+        <div class="brake-meter-track" title="Gravity Brake Charge">
+          <div id="brake-meter-fill"></div>
+        </div>
+
+        <div class="action-row">
+          <button id="launch-btn" class="action-btn" type="button">
+            <span>LAUNCH</span>
+            <span class="btn-sub">ENTER</span>
+          </button>
+          <button id="brake-btn" class="action-btn" type="button" disabled>
+            <span>G-BRAKE</span>
+            <span class="btn-sub">HOLD SPACE</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Title / Start Overlay -->
+    <div id="title-overlay">
+      <div class="title-frame">
+        <div class="title-kicker">HS Physics • Hooke's Law Arcade</div>
+        <h1 class="title-heading">Spring Calibration Pinball</h1>
+        <p class="title-sub">
+          Calibrate spring stiffness <strong>(k)</strong> and pull-back stretch <strong>(x)</strong> to convert elastic potential energy into clean pinball launches into shifting elevated cups!
+        </p>
+        <div class="title-formulas">
+          <span class="formula-chip cyan">F = -kx</span>
+          <span class="formula-chip amber">PE_s = ½kx²</span>
+          <span class="formula-chip">v₀ = x·√(k/m)</span>
+        </div>
+        <button id="start-btn" type="button">START CALIBRATING</button>
+        <div class="title-controls" id="title-controls-copy">
+          Drag the plunger or use 1–4 &amp; Arrow Keys • Release or Enter to Launch • Hold Space for mid-air Gravity Brake
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

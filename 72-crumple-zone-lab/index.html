@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Crumple Zone Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    :root {
+      --hazard: #facc15;
+      --hazard-dark: #eab308;
+      --panel: rgba(15, 20, 26, 0.90);
+      --panel-solid: #11161d;
+      --border: rgba(250, 204, 21, 0.35);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --safe: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #11161c;
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hidden { display: none !important; }
+
+    /* Hazard stripe trim accent */
+    .hazard-strip {
+      height: 6px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        #facc15,
+        #facc15 10px,
+        #0f1419 10px,
+        #0f1419 20px
+      );
+    }
+
+    /* Title Screen Overlay over Live Crash-Test Studio */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(15, 20, 26, 0.35), rgba(10, 14, 19, 0.72));
+      padding: 16px;
+    }
+
+    .title-frame {
+      width: min(560px, 94vw);
+      background: rgba(15, 20, 26, 0.92);
+      border: 2px solid var(--hazard);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .title-body {
+      padding: 22px 24px 24px;
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--hazard);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .title-main {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.02;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.7);
+    }
+
+    .formula-pill {
+      display: inline-block;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: var(--hazard);
+      font-size: 14px;
+      padding: 4px 12px;
+      margin-bottom: 14px;
+      letter-spacing: 0.06em;
+    }
+
+    .title-sub {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+    }
+
+    #btn-start {
+      pointer-events: auto;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      padding: 13px 32px;
+      min-height: 48px;
+      background: var(--hazard);
+      color: #0f1419;
+      border: 2px solid #fef08a;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: transform 0.1s ease, background 0.15s ease;
+      box-shadow: 0 5px 0 #a16207;
+    }
+
+    #btn-start:hover:not(:disabled) {
+      background: #fde047;
+      transform: translateY(-1px);
+    }
+
+    #btn-start:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #a16207;
+    }
+
+    #btn-start:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* Top Telemetry Strip */
+    #hud-top {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--hazard);
+      padding: 7px 12px;
+      margin-left: 44px; /* Breathing room for host Play menu on phones */
+    }
+
+    #scenario-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .tab-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      padding: 6px 10px;
+      min-height: 34px;
+      background: rgba(30, 41, 59, 0.85);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--hazard);
+      color: #0f1419;
+      border-color: #fef08a;
+    }
+
+    .hud-readouts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    #hud-impulse {
+      color: #e2e8f0;
+    }
+
+    #hud-budget {
+      color: var(--hazard);
+      font-weight: 700;
+      padding: 3px 8px;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+    }
+
+    #hud-budget.over {
+      color: #fecaca;
+      background: rgba(239, 68, 68, 0.25);
+      border-color: var(--danger);
+    }
+
+    #btn-mute {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 5px 9px;
+      min-height: 32px;
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      cursor: pointer;
+    }
+
+    #btn-mute.muted {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.2);
+    }
+
+    /* Mid-screen Countdown & Barrier Shift Alerts */
+    #center-alerts {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    #countdown-badge {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 54px;
+      color: var(--hazard);
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+      letter-spacing: 0.08em;
+    }
+
+    #shift-banner {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      padding: 8px 18px;
+      background: rgba(220, 38, 38, 0.92);
+      color: #ffffff;
+      border: 2px solid var(--hazard);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+      white-space: nowrap;
+    }
+
+    #shift-banner.success {
+      background: rgba(21, 128, 61, 0.94);
+      border-color: #86efac;
+    }
+
+    #btn-override {
+      pointer-events: auto;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.06em;
+      padding: 12px 26px;
+      min-height: 52px;
+      background: var(--hazard);
+      color: #0f1419;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.85);
+      cursor: pointer;
+      animation: pulseBtn 0.45s infinite alternate;
+    }
+
+    @keyframes pulseBtn {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    /* Live Force vs. Time Telemetry Panel (Top-Right during Run/Impact/Result) */
+    #telemetry-panel {
+      position: fixed;
+      top: 66px;
+      right: 14px;
+      width: min(350px, 44vw);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--hazard);
+      padding: 8px 10px;
+      pointer-events: auto;
+      z-index: 16;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .tele-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: var(--hazard);
+    }
+
+    #slomo-badge {
+      background: var(--danger);
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 7px;
+      letter-spacing: 0.08em;
+    }
+
+    #force-graph-canvas {
+      display: block;
+      width: 100%;
+      height: 152px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .tele-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .tele-stat {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 4px 5px;
+      text-align: center;
+    }
+
+    .tele-stat-label {
+      display: block;
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .tele-stat-val {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 1px;
+    }
+
+    .tele-stat-val.danger { color: #f87171; }
+    .tele-stat-val.safe { color: #4ade80; }
+
+    /* Bottom Design / Loadout Drawer */
+    #design-drawer {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom: 3px solid var(--hazard);
+      padding: 8px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .drawer-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #scenario-desc {
+      font-size: 12px;
+      color: #cbd5e1;
+      flex: 1 1 260px;
+    }
+
+    #sandbox-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.75);
+      padding: 5px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    #sandbox-controls label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    #sandbox-controls input[type="range"] {
+      width: 72px;
+      accent-color: var(--hazard);
+    }
+
+    .loadout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .comp-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .comp-col-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--hazard);
+      text-transform: uppercase;
+    }
+
+    .comp-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .comp-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 6px 7px;
+      min-height: 46px;
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .comp-btn:hover {
+      border-color: var(--hazard);
+    }
+
+    .comp-btn.active {
+      background: rgba(250, 204, 21, 0.2);
+      border: 2px solid var(--hazard);
+      color: #ffffff;
+    }
+
+    .comp-name {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      line-height: 1.15;
+    }
+
+    .comp-meta {
+      font-size: 9.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.1;
+    }
+
+    .comp-btn.active .comp-meta {
+      color: #fef08a;
+    }
+
+    #btn-launch {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 17px;
+      letter-spacing: 0.08em;
+      padding: 10px 20px;
+      min-width: 146px;
+      min-height: 48px;
+      background: var(--hazard);
+      color: #0f1419;
+      border: 2px solid #fef08a;
+      box-shadow: 0 4px 0 #a16207;
+      cursor: pointer;
+      text-transform: uppercase;
+      align-self: stretch;
+    }
+
+    #btn-launch:hover:not(:disabled) {
+      background: #fde047;
+    }
+
+    #btn-launch:disabled {
+      background: #475569;
+      color: #cbd5e1;
+      border-color: #64748b;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* Pass/Fail Result Card (Bottom-Left so Force Graph stays visible on Right!) */
+    #result-card {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      width: min(440px, 50vw);
+      background: var(--panel);
+      border: 2px solid var(--hazard);
+      padding: 12px 16px;
+      pointer-events: auto;
+      z-index: 18;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+    }
+
+    #result-card.pass { border-color: var(--safe); }
+    #result-card.fail { border-color: var(--danger); }
+
+    #result-verdict {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 24px;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    #result-card.pass #result-verdict { color: #4ade80; }
+    #result-card.fail #result-verdict { color: #f87171; }
+
+    #result-insight {
+      font-size: 12px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      margin-bottom: 8px;
+    }
+
+    #result-metrics {
+      font-size: 11px;
+      color: var(--hazard);
+      margin-bottom: 11px;
+      padding: 5px 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      padding: 9px 16px;
+      min-height: 44px;
+      border: 1px solid rgba(250, 204, 21, 0.6);
+      background: rgba(30, 41, 59, 0.95);
+      color: #ffffff;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .action-btn.primary {
+      background: var(--hazard);
+      color: #0f1419;
+      border-color: #fef08a;
+    }
+
+    /* Compact responsive adjustments for narrow editor panes & landscape phones (844x390) */
+    @media (max-width: 960px), (max-height: 460px) {
+      #hud-top {
+        padding: 4px 8px;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      #scenario-tabs {
+        flex-wrap: nowrap;
+        gap: 4px;
+      }
+      .tab-btn {
+        font-size: 11px;
+        padding: 4px 7px;
+        min-height: 28px;
+      }
+      .hud-readouts {
+        font-size: 10.5px;
+        gap: 6px;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+      }
+      #hud-impulse {
+        display: none;
+      }
+      #design-drawer {
+        padding: 6px 8px;
+        gap: 4px;
+      }
+      #scenario-desc {
+        font-size: 10.5px;
+      }
+      .loadout-grid {
+        grid-template-columns: 1fr 1fr 1fr auto;
+        gap: 6px;
+      }
+      .comp-btn {
+        padding: 4px 5px;
+        min-height: 38px;
+      }
+      .comp-name { font-size: 10.5px; }
+      .comp-meta { font-size: 8.5px; }
+      #btn-launch {
+        font-size: 14px;
+        min-width: 104px;
+        padding: 6px 10px;
+        min-height: 40px;
+      }
+      #telemetry-panel {
+        top: 56px;
+        width: min(296px, 44vw);
+        padding: 6px 8px;
+      }
+      #force-graph-canvas {
+        height: 104px;
+      }
+      #result-card {
+        width: min(370px, 49vw);
+        padding: 9px 12px;
+      }
+      #result-verdict { font-size: 18px; }
+      #result-insight { font-size: 10.5px; }
+      #result-metrics { font-size: 10px; margin-bottom: 8px; }
+      .action-btn { font-size: 13px; padding: 6px 12px; min-height: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay over Live Studio -->
+  <div id="title-overlay">
+    <div class="title-frame">
+      <div class="hazard-strip"></div>
+      <div class="title-body">
+        <div class="title-kicker">Automotive Safety Engineering Sim</div>
+        <h1 class="title-main">Crumple Zone Lab</h1>
+        <div class="formula-pill">J = F·Δt = Δp</div>
+        <p class="title-sub">
+          Design front bumpers, internal airbags, and foam barriers to decelerate the egg-pod from highway speed to zero without exceeding the shell's peak-force fracture limit.
+        </p>
+        <button id="btn-start" type="button" disabled>CALIBRATING STUDIO...</button>
+      </div>
+      <div class="hazard-strip"></div>
+    </div>
+  </div>
+
+  <!-- Main Diegetic Telemetry HUD -->
+  <div id="ui-layer">
+    <header id="hud-top" class="hidden">
+      <div id="scenario-tabs"></div>
+      <div class="hud-readouts">
+        <span id="hud-impulse"></span>
+        <span id="hud-budget"></span>
+        <button id="btn-mute" type="button">AUDIO: ON</button>
+      </div>
+    </header>
+
+    <div id="center-alerts">
+      <div id="countdown-badge" class="hidden">3</div>
+      <div id="shift-banner" class="hidden">⚠ BARRIER SHIFT! OBSTACLE ADVANCING!</div>
+      <button id="btn-override" type="button" class="hidden">AIRBAG OVERRIDE [SPACE]</button>
+    </div>
+
+    <aside id="telemetry-panel" class="hidden">
+      <div class="tele-header">
+        <span>FORCE vs. TIME (F-t)</span>
+        <span id="slomo-badge" class="hidden">0.12× SLO-MO</span>
+      </div>
+      <canvas id="force-graph-canvas"></canvas>
+      <div class="tele-stats">
+        <div class="tele-stat">
+          <span class="tele-stat-label">SPEED</span>
+          <span id="stat-speed" class="tele-stat-val">0.0 m/s</span>
+        </div>
+        <div class="tele-stat">
+          <span class="tele-stat-label">DURATION Δt</span>
+          <span id="stat-dt" class="tele-stat-val">0 ms</span>
+        </div>
+        <div class="tele-stat">
+          <span class="tele-stat-label">PEAK FORCE</span>
+          <span id="stat-peak" class="tele-stat-val">0 N</span>
+        </div>
+        <div class="tele-stat">
+          <span class="tele-stat-label">IMPULSE J</span>
+          <span id="stat-impulse" class="tele-stat-val">0 N·s</span>
+        </div>
+      </div>
+    </aside>
+
+    <section id="result-card" class="hidden">
+      <div id="result-verdict">PASS — EGG INTACT!</div>
+      <div id="result-insight"></div>
+      <div id="result-metrics"></div>
+      <div class="result-actions">
+        <button id="btn-retry" type="button" class="action-btn">ADJUST DESIGN</button>
+        <button id="btn-next" type="button" class="action-btn primary">NEXT TEST →</button>
+      </div>
+    </section>
+
+    <footer id="design-drawer" class="hidden">
+      <div class="drawer-top-row">
+        <div id="scenario-desc"></div>
+        <div id="sandbox-controls" class="hidden">
+          <label>Speed <input id="sb-speed" type="range" min="12" max="38" value="22"> <span id="sb-speed-val">22 m/s</span></label>
+          <label>Mass <input id="sb-mass" type="range" min="4" max="18" value="7"> <span id="sb-mass-val">7 kg</span></label>
+          <label>Limit <input id="sb-limit" type="range" min="1200" max="3200" step="100" value="2000"> <span id="sb-limit-val">2000 N</span></label>
+          <label><input id="sb-shift" type="checkbox"> Barrier Shift</label>
+        </div>
+      </div>
+      <div class="loadout-grid">
+        <div class="comp-col">
+          <div class="comp-col-title">1. Front Bumper</div>
+          <div id="group-bumper" class="comp-row"></div>
+        </div>
+        <div class="comp-col">
+          <div class="comp-col-title">2. Internal Airbag</div>
+          <div id="group-airbag" class="comp-row"></div>
+        </div>
+        <div class="comp-col">
+          <div class="comp-col-title">3. Track Barrier</div>
+          <div id="group-barrier" class="comp-row"></div>
+        </div>
+        <button id="btn-launch" type="button">LAUNCH TEST</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
