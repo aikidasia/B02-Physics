@@ -1,0 +1,1128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Velocity Slope Circuit</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-void: #06090f;
+      --bg-panel: #0c121d;
+      --bg-card: #121b2b;
+      --border-dim: rgba(0, 229, 255, 0.22);
+      --border-bright: rgba(0, 229, 255, 0.62);
+      --cyan: #00e5ff;
+      --cyan-soft: rgba(0, 229, 255, 0.16);
+      --amber: #ffb300;
+      --green: #00e676;
+      --red: #ff3d57;
+      --magenta: #f500b8;
+      --text-hi: #edf6ff;
+      --text-mid: #8fa6c2;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-hi);
+      font-family: var(--font-display);
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-void);
+    }
+
+    /* TOP: LIVE PHASER TRACK VIEWPORT */
+    #track-stage {
+      position: relative;
+      flex: 0 0 43%;
+      min-height: 148px;
+      width: 100%;
+      overflow: hidden;
+      border-bottom: 2px solid var(--border-bright);
+      background: #070d18;
+    }
+
+    #track-stage canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* TOP TRACK OVERLAY TELEMETRY STRIP */
+    #track-hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(52px, env(safe-area-inset-left));
+      z-index: 5;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(8, 13, 22, 0.84);
+      border: 1px solid var(--border-dim);
+      border-left: 3px solid var(--cyan);
+      padding: 4px 10px;
+      border-radius: 3px;
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      min-width: 84px;
+    }
+
+    .hud-pill.amber {
+      border-left-color: var(--amber);
+    }
+    .hud-pill.green {
+      border-left-color: var(--green);
+    }
+    .hud-pill.red {
+      border-left-color: var(--red);
+    }
+
+    .hud-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-mid);
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-hi);
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .weather-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(8, 13, 22, 0.86);
+      border: 1px solid var(--border-dim);
+      color: var(--cyan);
+    }
+
+    .weather-badge.wet {
+      border-color: var(--amber);
+      color: var(--amber);
+      box-shadow: 0 0 12px rgba(255, 179, 0, 0.25);
+    }
+
+    .hud-btn-sm {
+      pointer-events: auto;
+      background: rgba(12, 18, 29, 0.9);
+      border: 1px solid var(--border-dim);
+      color: var(--text-hi);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 6px 11px;
+      min-height: 36px;
+      border-radius: 3px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: border-color 0.12s, background 0.12s, transform 0.08s;
+    }
+
+    .hud-btn-sm:hover, .hud-btn-sm:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.14);
+      outline: none;
+    }
+
+    .hud-btn-sm:active {
+      transform: scale(0.97);
+    }
+
+    .hud-btn-sm.accent {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* BOTTOM: TELEMETRY CONSOLE */
+    #telemetry-console {
+      flex: 1 1 57%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr);
+      gap: 10px;
+      padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      background:
+        linear-gradient(180deg, rgba(0, 229, 255, 0.05) 0%, rgba(6, 9, 15, 0) 24px),
+        var(--bg-void);
+    }
+
+    /* LEFT: GRAPHS DECK */
+    .graphs-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .graph-panel {
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .graph-panel.primary {
+      flex: 1.75 1 0;
+      min-height: 110px;
+    }
+
+    .graph-panel.derivative {
+      flex: 0.9 1 0;
+      min-height: 62px;
+    }
+
+    .graph-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 10px;
+      background: rgba(18, 27, 43, 0.9);
+      border-bottom: 1px solid rgba(0, 229, 255, 0.14);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .graph-title {
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    .graph-panel.derivative .graph-title {
+      color: var(--magenta);
+    }
+
+    .graph-readouts {
+      display: flex;
+      gap: 12px;
+      color: var(--text-hi);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .graph-readouts span b {
+      color: var(--cyan);
+    }
+
+    .graph-canvas-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+    }
+
+    .graph-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* RIGHT: TUNING & LAUNCH DECK */
+    .controls-deck {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 4px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .stage-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.16);
+    }
+
+    .stage-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .stage-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .stage-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-hi);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-nav {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      min-width: 34px;
+      min-height: 34px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      color: var(--text-hi);
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .sliders-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+
+    .tune-row {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 229, 255, 0.14);
+      border-radius: 3px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tune-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .tune-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-hi);
+      text-transform: uppercase;
+    }
+
+    .tune-target {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--green);
+    }
+
+    .tune-target.amber {
+      color: var(--amber);
+    }
+
+    .tune-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-left: auto;
+    }
+
+    .tune-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      background: #0a101b;
+      border: 1px solid var(--border-dim);
+      color: var(--text-hi);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .step-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    input[type="range"].telemetry-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 8px;
+      background: #080d16;
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].telemetry-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 24px;
+      border-radius: 2px;
+      background: var(--cyan);
+      border: 2px solid #06090f;
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.65);
+      cursor: pointer;
+    }
+
+    input[type="range"].telemetry-slider.amber-thumb::-webkit-slider-thumb {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(255, 179, 0, 0.65);
+    }
+
+    input[type="range"].telemetry-slider.red-thumb::-webkit-slider-thumb {
+      background: var(--red);
+      box-shadow: 0 0 10px rgba(255, 61, 87, 0.65);
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .btn-launch {
+      flex: 1;
+      min-height: 44px;
+      background: linear-gradient(135deg, #00c8e6 0%, #0088cc 100%);
+      border: 1px solid #66f2ff;
+      color: #040910;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border-radius: 3px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
+      transition: transform 0.08s, filter 0.12s;
+    }
+
+    .btn-launch:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-launch:active {
+      transform: scale(0.98);
+    }
+
+    .btn-launch.running {
+      background: linear-gradient(135deg, #ff5252 0%, #c62828 100%);
+      border-color: #ff8a80;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(255, 61, 87, 0.45);
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 0 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      color: var(--text-hi);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* OVERLAYS (TITLE, RESULT, UPGRADES) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 35%, rgba(8, 16, 30, 0.72) 0%, rgba(4, 7, 13, 0.92) 100%);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay-backdrop.hidden {
+      display: none !important;
+      pointer-events: none;
+    }
+
+    .title-panel {
+      width: min(560px, 94vw);
+      background: linear-gradient(165deg, rgba(12, 20, 34, 0.95) 0%, rgba(7, 11, 20, 0.97) 100%);
+      border: 1px solid var(--border-bright);
+      border-top: 3px solid var(--cyan);
+      border-radius: 5px;
+      padding: 24px 26px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75), 0 0 30px rgba(0, 229, 255, 0.16);
+      text-align: center;
+    }
+
+    .title-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .title-main {
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.05;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(0, 229, 255, 0.45);
+      margin-bottom: 10px;
+    }
+
+    .title-sub {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-mid);
+      margin-bottom: 18px;
+    }
+
+    .formula-strip {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .formula-chip {
+      background: rgba(0, 229, 255, 0.08);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      padding: 6px 12px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-hi);
+    }
+
+    .formula-chip b {
+      color: var(--cyan);
+    }
+
+    .btn-primary-cta {
+      min-width: 220px;
+      min-height: 50px;
+      padding: 12px 28px;
+      background: linear-gradient(135deg, #00e5ff 0%, #0091ea 100%);
+      border: 1px solid #99f6ff;
+      color: #040910;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border-radius: 3px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.42);
+    }
+
+    .btn-primary-cta:hover {
+      filter: brightness(1.1);
+    }
+
+    /* RESULT MODAL */
+    .modal-card {
+      width: min(470px, 94vw);
+      background: rgba(11, 17, 29, 0.97);
+      border: 1px solid var(--border-bright);
+      border-top: 3px solid var(--cyan);
+      border-radius: 5px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-card.fail {
+      border-top-color: var(--red);
+      border-color: rgba(255, 61, 87, 0.55);
+    }
+
+    .modal-card.gold {
+      border-top-color: var(--amber);
+      border-color: rgba(255, 179, 0, 0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .medal-badge {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .medal-badge.GOLD { background: rgba(255, 179, 0, 0.2); border: 1px solid var(--amber); color: var(--amber); }
+    .medal-badge.SILVER { background: rgba(207, 216, 220, 0.2); border: 1px solid #cfd8dc; color: #eceff1; }
+    .medal-badge.BRONZE { background: rgba(255, 138, 101, 0.2); border: 1px solid #ff8a65; color: #ffab91; }
+    .medal-badge.CRASH, .medal-badge.SHORT { background: rgba(255, 61, 87, 0.2); border: 1px solid var(--red); color: var(--red); }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .result-stat {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 229, 255, 0.14);
+      padding: 8px 10px;
+      border-radius: 3px;
+    }
+
+    .result-stat .k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-mid);
+      text-transform: uppercase;
+    }
+
+    .result-stat .v {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-hi);
+      margin-top: 2px;
+    }
+
+    .result-note {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-mid);
+      margin-bottom: 16px;
+      padding: 8px 10px;
+      background: rgba(0, 229, 255, 0.06);
+      border-left: 3px solid var(--cyan);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      min-height: 44px;
+    }
+
+    /* UPGRADES LIST */
+    .upgrade-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    .upgrade-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 3px;
+      padding: 10px 12px;
+    }
+
+    .upgrade-info h4 {
+      font-size: 14px;
+      color: var(--text-hi);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .upgrade-info p {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-mid);
+      margin-top: 2px;
+    }
+
+    .btn-buy {
+      min-width: 96px;
+      min-height: 40px;
+      padding: 6px 10px;
+      background: rgba(255, 179, 0, 0.16);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .btn-buy:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-buy.owned {
+      background: rgba(0, 230, 118, 0.14);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    /* HIDE CONSOLE/HUD TEXT WHILE TITLE OVERLAY IS OPEN (KEEP LIVE TRACK VISIBLE) */
+    #app.title-active #track-hud,
+    #app.title-active #telemetry-console {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* COMPACT LANDSCAPE PHONE (844x390) */
+    @media (max-height: 460px) {
+      #track-stage {
+        flex: 0 0 34%;
+        min-height: 118px;
+      }
+      #telemetry-console {
+        flex: 1 1 66%;
+        padding: 4px 8px;
+        gap: 6px;
+        grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+      }
+      .hud-pill {
+        padding: 2px 6px;
+        min-width: 64px;
+      }
+      .hud-label {
+        font-size: 9px;
+      }
+      .hud-val {
+        font-size: 11px;
+      }
+      .weather-badge, .hud-btn-sm {
+        font-size: 10px;
+        padding: 3px 7px;
+        min-height: 28px;
+      }
+      .graphs-deck {
+        gap: 4px;
+      }
+      .graph-header {
+        padding: 2px 6px;
+        font-size: 9px;
+        gap: 6px;
+      }
+      .graph-readouts {
+        gap: 6px;
+        font-size: 9px;
+      }
+      .graph-readouts .hide-compact {
+        display: none;
+      }
+      .controls-deck {
+        padding: 4px 6px;
+        gap: 3px;
+        overflow: hidden;
+      }
+      .stage-bar {
+        padding-bottom: 3px;
+      }
+      .stage-kicker {
+        font-size: 9px;
+      }
+      .stage-name {
+        font-size: 12px;
+      }
+      .icon-btn {
+        min-width: 26px;
+        min-height: 26px;
+        font-size: 12px;
+      }
+      .sliders-stack {
+        gap: 3px;
+      }
+      .tune-row {
+        padding: 2px 6px;
+        gap: 2px;
+      }
+      .tune-top {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+      }
+      .tune-label {
+        font-size: 10px;
+      }
+      .tune-target {
+        font-size: 9px;
+      }
+      .tune-val {
+        font-size: 11px;
+      }
+      .step-btn {
+        width: 24px;
+        height: 22px;
+        font-size: 12px;
+      }
+      input[type="range"].telemetry-slider {
+        height: 6px;
+      }
+      input[type="range"].telemetry-slider::-webkit-slider-thumb {
+        width: 14px;
+        height: 18px;
+      }
+      .action-row {
+        padding-top: 2px;
+        gap: 6px;
+      }
+      .btn-launch, .btn-secondary {
+        min-height: 32px;
+        font-size: 12px;
+        padding: 0 10px;
+      }
+      .title-panel {
+        padding: 12px 16px;
+      }
+      .title-main {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      .title-sub {
+        margin-bottom: 8px;
+        font-size: 11px;
+      }
+      .formula-strip {
+        margin-bottom: 10px;
+        gap: 6px;
+      }
+      .formula-chip {
+        padding: 4px 8px;
+        font-size: 10px;
+      }
+      .btn-primary-cta {
+        min-height: 40px;
+        padding: 8px 20px;
+        font-size: 15px;
+      }
+    }
+
+    /* NARROW / PORTRAIT FALLBACK */
+    @media (max-width: 680px) and (min-height: 461px) {
+      #track-stage {
+        flex: 0 0 32%;
+      }
+      #telemetry-console {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1.1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="title-active">
+    <!-- TOP: LIVE PHASER 2D EV TEST TRACK -->
+    <section id="track-stage">
+      <div id="track-hud">
+        <div class="hud-group">
+          <div class="hud-pill">
+            <span class="hud-label">VELOCITY v(t)</span>
+            <span class="hud-val" id="hud-vel">0.0 m/s</span>
+          </div>
+          <div class="hud-pill green">
+            <span class="hud-label">DISPLACEMENT ∫v dt</span>
+            <span class="hud-val" id="hud-dist">0.0 / 180 m</span>
+          </div>
+          <div class="hud-pill amber">
+            <span class="hud-label">SLOPE a(t)</span>
+            <span class="hud-val" id="hud-accel">+0.0 m/s²</span>
+          </div>
+        </div>
+        <div class="hud-group">
+          <div class="weather-badge" id="hud-weather">DRY TARMAC</div>
+          <button class="hud-btn-sm accent" id="btn-upgrades" type="button">REGEN LAB · <span id="hud-td">0</span> TD</button>
+          <button class="hud-btn-sm" id="btn-mute" type="button" aria-label="Toggle Sound">SFX ON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM: MOTORSPORT TELEMETRY & GRAPH-TO-TRACK CONSOLE -->
+    <section id="telemetry-console">
+      <div class="graphs-deck">
+        <div class="graph-panel primary">
+          <div class="graph-header">
+            <span class="graph-title">VELOCITY-TIME GRAPH · v(t)</span>
+            <div class="graph-readouts">
+              <span>AREA ∫v dt: <b id="readout-area">0.0 m</b></span>
+              <span>TARGET: <b id="readout-target">180 m</b></span>
+              <span class="hide-compact">PEAK v: <b id="readout-peak">0.0 m/s</b></span>
+            </div>
+          </div>
+          <div class="graph-canvas-wrap">
+            <canvas id="canvas-vt"></canvas>
+          </div>
+        </div>
+
+        <div class="graph-panel derivative">
+          <div class="graph-header">
+            <span class="graph-title">DERIVATIVE · JERK da/dt</span>
+            <div class="graph-readouts">
+              <span>LIVE a(t): <b id="readout-live-a">0.0 m/s²</b></span>
+              <span>PEAK JERK: <b id="readout-jerk">0.0 m/s³</b></span>
+            </div>
+          </div>
+          <div class="graph-canvas-wrap">
+            <canvas id="canvas-jerk"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <aside class="controls-deck">
+        <div class="stage-bar">
+          <div class="stage-title-wrap">
+            <div class="stage-kicker" id="stage-kicker">RUN 01 / 06 · DRY</div>
+            <div class="stage-name" id="stage-name">DRY CALIBRATION</div>
+          </div>
+          <div class="stage-nav">
+            <button class="icon-btn" id="btn-stage-prev" type="button" aria-label="Previous Stage">&lt;</button>
+            <button class="icon-btn" id="btn-stage-next" type="button" aria-label="Next Stage">&gt;</button>
+          </div>
+        </div>
+
+        <div class="sliders-stack">
+          <div class="tune-row">
+            <div class="tune-top">
+              <span class="tune-label">Throttle Slope (a+)</span>
+              <span class="tune-target" id="target-slope-hint">TGT 6.0 m/s²</span>
+              <span class="tune-val" id="val-accel">+6.0 m/s²</span>
+            </div>
+            <div class="tune-slider-wrap">
+              <button class="step-btn" data-step="accel" data-dir="-1" type="button">−</button>
+              <input class="telemetry-slider" id="slider-accel" type="range" min="2" max="14" step="0.2" value="6.0">
+              <button class="step-btn" data-step="accel" data-dir="1" type="button">+</button>
+            </div>
+          </div>
+
+          <div class="tune-row">
+            <div class="tune-top">
+              <span class="tune-label">Brake Point (t_b)</span>
+              <span class="tune-target amber" id="target-brake-hint">DRAG PEAK NODE</span>
+              <span class="tune-val" id="val-brake-time">4.5 s</span>
+            </div>
+            <div class="tune-slider-wrap">
+              <button class="step-btn" data-step="brakeTime" data-dir="-1" type="button">−</button>
+              <input class="telemetry-slider amber-thumb" id="slider-brake-time" type="range" min="1.5" max="12" step="0.1" value="4.5">
+              <button class="step-btn" data-step="brakeTime" data-dir="1" type="button">+</button>
+            </div>
+          </div>
+
+          <div class="tune-row">
+            <div class="tune-top">
+              <span class="tune-label">Regen Brake (a−)</span>
+              <span class="tune-target" id="target-regen-hint">MAX −8.0 m/s²</span>
+              <span class="tune-val" id="val-brake-decel">−6.0 m/s²</span>
+            </div>
+            <div class="tune-slider-wrap">
+              <button class="step-btn" data-step="brakeDecel" data-dir="-1" type="button">−</button>
+              <input class="telemetry-slider red-thumb" id="slider-brake-decel" type="range" min="2" max="14" step="0.2" value="6.0">
+              <button class="step-btn" data-step="brakeDecel" data-dir="1" type="button">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-launch" id="btn-launch" type="button">LAUNCH RUN</button>
+          <button class="btn-secondary" id="btn-reset" type="button">RESET</button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- TITLE OVERLAY -->
+    <div class="overlay-backdrop" id="overlay-title">
+      <div class="title-panel">
+        <div class="title-kicker">EV TEST-TRACK TELEMETRY LAB</div>
+        <h1 class="title-main">Velocity Slope Circuit</h1>
+        <p class="title-sub">
+          Shape your electric dragster's velocity-time curve <b>v(t)</b>. Match the target acceleration slope and nail the exact displacement area to stop cleanly on the finish pad—before the foam barrier.
+        </p>
+        <div class="formula-strip">
+          <div class="formula-chip"><b>SLOPE</b> = Acceleration a(t)</div>
+          <div class="formula-chip"><b>SHADED AREA</b> = Distance ∫v(t) dt</div>
+          <div class="formula-chip"><b>DERIVATIVE</b> = Jerk da/dt</div>
+        </div>
+        <button class="btn-primary-cta" id="btn-start-game" type="button">ENTER COCKPIT</button>
+      </div>
+    </div>
+
+    <!-- RUN RESULT MODAL -->
+    <div class="overlay-backdrop hidden" id="overlay-result">
+      <div class="modal-card" id="result-card">
+        <div class="modal-header">
+          <h2 class="modal-title" id="result-title">PAD LOCKED</h2>
+          <span class="medal-badge GOLD" id="result-medal">GOLD</span>
+        </div>
+        <div class="result-grid">
+          <div class="result-stat">
+            <div class="k">Final Distance ∫v dt</div>
+            <div class="v" id="res-dist">180.2 m</div>
+          </div>
+          <div class="result-stat">
+            <div class="k">Pad Error</div>
+            <div class="v" id="res-err">+0.2 m</div>
+          </div>
+          <div class="result-stat">
+            <div class="k">Accel Slope a+</div>
+            <div class="v" id="res-slope">+6.0 m/s²</div>
+          </div>
+          <div class="result-stat">
+            <div class="k">Run Time / Reward</div>
+            <div class="v" id="res-reward">8.4s · +120 TD</div>
+          </div>
+        </div>
+        <div class="result-note" id="result-note">
+          Exact integral area matched the finish pad.
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="btn-res-retry" type="button">RE-TUNE</button>
+          <button class="btn-launch" id="btn-res-next" type="button">NEXT STAGE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGEN BOOST UPGRADE DRAWER -->
+    <div class="overlay-backdrop hidden" id="overlay-upgrades">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title">REGEN BOOST LAB</h2>
+          <span class="medal-badge GOLD" id="upg-balance">0 TD</span>
+        </div>
+        <div class="upgrade-list" id="upgrade-list"></div>
+        <div class="modal-actions">
+          <button class="btn-launch" id="btn-upg-close" type="button">RETURN TO TELEMETRY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

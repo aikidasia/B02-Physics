@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Neon Rail Express</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050912;
+      --bg-panel: rgba(9, 16, 30, 0.92);
+      --bg-card: rgba(14, 24, 44, 0.88);
+      --border-dim: rgba(56, 189, 248, 0.22);
+      --border-bright: rgba(0, 240, 255, 0.58);
+      --neon-cyan: #00f0ff;
+      --neon-magenta: #ff2e97;
+      --neon-emerald: #10ff98;
+      --neon-amber: #ffae00;
+      --neon-red: #ff3b5c;
+      --neon-gold: #ffd447;
+      --text-main: #eaf6ff;
+      --text-muted: #8aa4c2;
+      --font-ui: 'ChakraPetch', sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Control Bar */
+    #top-hud {
+      position: relative;
+      z-index: 10;
+      height: 52px;
+      min-height: 52px;
+      padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(8, 15, 29, 0.96) 0%, rgba(6, 11, 22, 0.88) 100%);
+      border-bottom: 1px solid var(--border-dim);
+      box-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-tag {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 12px rgba(0, 240, 255, 0.45);
+      white-space: nowrap;
+    }
+
+    .shift-pill {
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .clock-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      background: #03070f;
+      border: 1px solid var(--border-bright);
+      box-shadow: inset 0 0 12px rgba(0, 240, 255, 0.16), 0 0 10px rgba(0, 240, 255, 0.14);
+    }
+
+    .clock-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    #hud-clock {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+      letter-spacing: 0.06em;
+    }
+
+    .stat-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      background: rgba(14, 24, 44, 0.9);
+      border: 1px solid var(--border-dim);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .stat-chip .label {
+      color: var(--text-muted);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .stat-chip .val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-main);
+      font-size: 14px;
+    }
+
+    .stat-chip.gold-on {
+      border-color: rgba(255, 212, 71, 0.6);
+      background: rgba(255, 212, 71, 0.12);
+    }
+    .stat-chip.gold-on .val {
+      color: var(--neon-gold);
+    }
+    .stat-chip.danger {
+      border-color: rgba(255, 59, 92, 0.65);
+      background: rgba(255, 59, 92, 0.14);
+    }
+    .stat-chip.danger .val {
+      color: var(--neon-red);
+    }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border-dim);
+      background: rgba(16, 28, 50, 0.92);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .icon-btn:hover {
+      border-color: var(--neon-cyan);
+      background: rgba(0, 240, 255, 0.14);
+    }
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+    .icon-btn.active {
+      border-color: var(--neon-emerald);
+      color: var(--neon-emerald);
+      background: rgba(16, 255, 152, 0.12);
+    }
+
+    /* Main Workspace: Map Canvas + Dispatch Console */
+    #main-area {
+      position: relative;
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #board-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--bg-deep);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Floating Alert Banner on Board */
+    #alert-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      pointer-events: none;
+      padding: 7px 16px;
+      border-radius: 6px;
+      background: rgba(10, 18, 34, 0.92);
+      border: 1px solid var(--neon-cyan);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      max-width: 90%;
+      white-space: nowrap;
+    }
+    #alert-banner.visible {
+      opacity: 1;
+    }
+    #alert-banner.warn {
+      border-color: var(--neon-amber);
+      color: var(--neon-amber);
+    }
+    #alert-banner.danger {
+      border-color: var(--neon-red);
+      color: var(--neon-red);
+    }
+    #alert-banner.good {
+      border-color: var(--neon-emerald);
+      color: var(--neon-emerald);
+    }
+
+    /* Right Dispatch Console */
+    #dispatch-panel {
+      position: relative;
+      z-index: 9;
+      width: 312px;
+      min-width: 280px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-dim);
+      padding: 12px max(12px, env(safe-area-inset-right)) 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+      padding-bottom: 6px;
+    }
+
+    #train-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .train-tab {
+      flex: 1 1 52px;
+      min-height: 36px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border-dim);
+      background: rgba(12, 22, 40, 0.9);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .train-tab .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .train-tab.selected {
+      border-color: var(--neon-cyan);
+      background: rgba(0, 240, 255, 0.16);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+    }
+    .train-tab.behind {
+      border-color: var(--neon-amber);
+      animation: tabPulseAmber 1s infinite alternate;
+    }
+    .train-tab.arrived {
+      opacity: 0.65;
+      border-color: rgba(16, 255, 152, 0.45);
+    }
+
+    @keyframes tabPulseAmber {
+      from { box-shadow: 0 0 4px rgba(255, 174, 0, 0.25); }
+      to { box-shadow: 0 0 12px rgba(255, 174, 0, 0.75); }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 7px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .route-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    #sel-train-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--neon-cyan);
+    }
+
+    #sel-train-status {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(0, 240, 255, 0.15);
+      color: var(--neon-cyan);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+    }
+    #sel-train-status.status-behind {
+      background: rgba(255, 174, 0, 0.18);
+      color: var(--neon-amber);
+      border-color: var(--neon-amber);
+    }
+    #sel-train-status.status-arrived {
+      background: rgba(16, 255, 152, 0.16);
+      color: var(--neon-emerald);
+      border-color: var(--neon-emerald);
+    }
+    #sel-train-status.status-danger {
+      background: rgba(255, 59, 92, 0.2);
+      color: var(--neon-red);
+      border-color: var(--neon-red);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .meta-item {
+      background: rgba(5, 10, 20, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      border-radius: 5px;
+      padding: 5px 7px;
+    }
+    .meta-item .k {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .meta-item .v {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .meta-item .v.ferry-val {
+      color: var(--neon-emerald);
+    }
+
+    /* Live d = v * t Formula Box */
+    .formula-card {
+      background: #040812;
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 7px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .formula-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+    }
+    #formula-eq {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #dff8ff;
+      line-height: 1.4;
+    }
+    #formula-eta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(56, 189, 248, 0.25);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+    #eta-badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    #eta-badge.ok {
+      background: rgba(16, 255, 152, 0.16);
+      color: var(--neon-emerald);
+      border: 1px solid var(--neon-emerald);
+    }
+    #eta-badge.warn {
+      background: rgba(255, 174, 0, 0.18);
+      color: var(--neon-amber);
+      border: 1px solid var(--neon-amber);
+    }
+    #eta-badge.bad {
+      background: rgba(255, 59, 92, 0.2);
+      color: var(--neon-red);
+      border: 1px solid var(--neon-red);
+    }
+    #formula-note {
+      font-size: 11px;
+      color: var(--neon-amber);
+      min-height: 14px;
+    }
+
+    /* Controls (Speed & Delay Dials) */
+    .dial-block {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .dial-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .dial-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--neon-cyan);
+    }
+    .dial-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      border: 1px solid var(--border-bright);
+      background: rgba(0, 240, 255, 0.1);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .step-btn:hover:not(:disabled) {
+      background: rgba(0, 240, 255, 0.24);
+    }
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.22);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--neon-cyan);
+      border: 2px solid #040812;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.8);
+      cursor: pointer;
+    }
+    input[type="range"]:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    #btn-dispatch {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 6px;
+      border: 1px solid var(--neon-emerald);
+      background: linear-gradient(180deg, rgba(16, 255, 152, 0.24) 0%, rgba(16, 255, 152, 0.1) 100%);
+      color: var(--neon-emerald);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(16, 255, 152, 0.2);
+      transition: all 0.15s;
+    }
+    #btn-dispatch:hover:not(:disabled) {
+      background: rgba(16, 255, 152, 0.32);
+      box-shadow: 0 0 20px rgba(16, 255, 152, 0.45);
+    }
+    #btn-dispatch:disabled {
+      border-color: var(--border-dim);
+      background: rgba(20, 32, 54, 0.6);
+      color: var(--text-muted);
+      box-shadow: none;
+      cursor: default;
+    }
+
+    /* Overlays (Title, How to Play, Shift Summary) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(4, 8, 16, 0.72);
+      backdrop-filter: blur(4px);
+    }
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(9, 17, 34, 0.96) 0%, rgba(5, 10, 22, 0.98) 100%);
+      border: 1px solid var(--border-bright);
+      border-radius: 10px;
+      padding: 24px 26px;
+      box-shadow: 0 0 40px rgba(0, 240, 255, 0.18), 0 12px 40px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .title-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--neon-emerald);
+      text-transform: uppercase;
+    }
+
+    .title-main {
+      font-size: 38px;
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-main);
+      text-shadow: 0 0 24px rgba(0, 240, 255, 0.5);
+    }
+    .title-main span {
+      color: var(--neon-cyan);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .formula-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 7px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--neon-cyan);
+    }
+
+    .rules-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #d6e9ff;
+    }
+    .rules-list li {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+    }
+    .rules-list .bullet {
+      color: var(--neon-cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .primary-btn {
+      flex: 1 1 160px;
+      min-height: 48px;
+      padding: 10px 20px;
+      border-radius: 6px;
+      border: 1px solid var(--neon-cyan);
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.28) 0%, rgba(0, 240, 255, 0.12) 100%);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.32);
+      transition: all 0.15s;
+    }
+    .primary-btn:hover {
+      background: rgba(0, 240, 255, 0.38);
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.55);
+    }
+
+    .secondary-btn {
+      flex: 0 1 auto;
+      min-height: 48px;
+      padding: 10px 18px;
+      border-radius: 6px;
+      border: 1px solid var(--border-dim);
+      background: rgba(16, 28, 50, 0.9);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+    .secondary-btn:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    /* Gold Badge & Arrival Stats Table */
+    .gold-badge-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(255, 212, 71, 0.18) 0%, rgba(255, 174, 0, 0.08) 100%);
+      border: 1px solid var(--neon-gold);
+      box-shadow: 0 0 20px rgba(255, 212, 71, 0.25);
+    }
+    .gold-badge-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff6c2, #ffd447 55%, #b87b00 100%);
+      color: #1b1200;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 14px rgba(255, 212, 71, 0.7);
+    }
+    .gold-badge-box.hidden {
+      display: none;
+    }
+
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .stats-table th {
+      text-align: left;
+      padding: 6px 8px;
+      color: var(--text-muted);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .stats-table td {
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.1);
+    }
+    .stats-table .ok { color: var(--neon-emerald); }
+    .stats-table .warn { color: var(--neon-amber); }
+    .stats-table .bad { color: var(--neon-red); }
+
+    /* Responsive tweaks for editor pane (~820px) & mobile landscape (844x390) */
+    @media (max-width: 900px) {
+      #top-hud {
+        height: 44px;
+        min-height: 44px;
+        padding: 0 10px;
+        gap: 6px;
+      }
+      .brand-tag { font-size: 14px; }
+      .shift-pill { font-size: 12px; padding: 3px 7px; }
+      #hud-clock { font-size: 16px; }
+      .clock-label { display: none; }
+      .stat-chip { padding: 3px 7px; font-size: 12px; }
+      .stat-chip .label { display: none; }
+      #dispatch-panel {
+        width: 248px;
+        min-width: 236px;
+        padding: 8px 10px;
+        gap: 7px;
+      }
+      .card, .formula-card { padding: 7px 8px; gap: 5px; }
+      .step-btn { width: 34px; height: 34px; font-size: 15px; }
+      #btn-dispatch { min-height: 38px; font-size: 13px; }
+      .title-main { font-size: 28px; }
+      .modal-box { padding: 16px 18px; gap: 10px; }
+    }
+
+    #app.screen-title #top-hud,
+    #app.screen-title #dispatch-panel {
+      display: none;
+    }
+
+    @media (max-height: 450px) {
+      #top-hud {
+        height: 40px;
+        min-height: 40px;
+      }
+      .overlay {
+        padding: 8px;
+      }
+      .modal-box {
+        max-width: 640px;
+        padding: 12px 16px;
+        gap: 6px;
+      }
+      .title-kicker { font-size: 10px; }
+      .title-main { font-size: 24px; }
+      .title-sub { font-size: 12px; line-height: 1.3; }
+      .formula-banner { padding: 5px 10px; font-size: 12px; }
+      .rules-list { gap: 4px; font-size: 12px; line-height: 1.25; }
+      .primary-btn, .secondary-btn { min-height: 36px; padding: 6px 14px; font-size: 13px; }
+
+      #dispatch-panel {
+        width: 288px;
+        min-width: 276px;
+        gap: 4px;
+        padding: 5px 8px;
+      }
+      .panel-header { display: none; }
+      .train-tab { min-height: 26px; padding: 2px 6px; font-size: 11px; }
+      .card, .formula-card { padding: 5px 7px; gap: 3px; }
+      #sel-train-name { font-size: 13px; }
+      #sel-train-status { font-size: 10px; padding: 1px 5px; }
+      .meta-grid { gap: 4px; }
+      .meta-item { padding: 2px 5px; }
+      .meta-item .k { font-size: 9px; }
+      .meta-item .v { font-size: 11px; }
+      .formula-head { font-size: 10px; }
+      #formula-eq { font-size: 11px; line-height: 1.2; }
+      #formula-eta-row { font-size: 11px; padding-top: 3px; margin-top: 1px; }
+      #formula-note { display: none; }
+      .dial-block { gap: 2px; }
+      .dial-label-row { font-size: 10px; }
+      .dial-val { font-size: 12px; }
+      .step-btn { width: 28px; height: 26px; font-size: 14px; }
+      input[type="range"]::-webkit-slider-thumb { width: 16px; height: 16px; }
+      #btn-dispatch { min-height: 30px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <header id="top-hud">
+      <div class="hud-group">
+        <div class="brand-tag">NEON RAIL</div>
+        <div id="hud-shift" class="shift-pill">SHIFT 1: MORNING</div>
+      </div>
+
+      <div class="clock-box" aria-label="Network Digital Clock">
+        <span class="clock-label">GRID TIME</span>
+        <span id="hud-clock">08:00</span>
+      </div>
+
+      <div class="hud-group">
+        <div class="stat-chip" title="Dispatcher Score">
+          <span class="label">SCORE</span>
+          <span id="hud-score" class="val">1000</span>
+        </div>
+        <div id="hud-zero-chip" class="stat-chip gold-on" title="Zero-Delay Gold Badge Status">
+          <span class="label">SHIFT</span>
+          <span id="hud-zero" class="val">GOLD</span>
+        </div>
+        <div id="hud-incidents-chip" class="stat-chip" title="Collisions">
+          <span class="label">ALERT</span>
+          <span id="hud-incidents" class="val">0/3</span>
+        </div>
+        <button id="btn-speed-toggle" class="icon-btn" type="button" title="Toggle 2x Simulation Speed">1x</button>
+        <button id="btn-help" class="icon-btn" type="button" title="How to Play">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">SFX</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-area">
+      <section id="board-wrap">
+        <canvas id="game-canvas"></canvas>
+        <div id="alert-banner" role="status"></div>
+      </section>
+
+      <aside id="dispatch-panel" aria-label="Train Dispatch Console">
+        <div class="panel-header">
+          <span>DISPATCH CONSOLE</span>
+          <span id="panel-trains-count">0/2 ARRIVED</span>
+        </div>
+
+        <div id="train-tabs"></div>
+
+        <div class="card">
+          <div class="route-title-row">
+            <span id="sel-train-name">E1 · EXPRESS</span>
+            <span id="sel-train-status">HOLDING</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="k">DISTANCE (d)</span>
+              <span id="sel-distance" class="v">120 km</span>
+            </div>
+            <div class="meta-item">
+              <span class="k">WINDOW</span>
+              <span id="sel-window" class="v">08:55–09:05</span>
+            </div>
+            <div class="meta-item">
+              <span class="k">ROUTE</span>
+              <span id="sel-route" class="v">WEST → HARBOR</span>
+            </div>
+            <div class="meta-item">
+              <span class="k">FERRY DEP</span>
+              <span id="sel-ferry" class="v ferry-val">09:05</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="formula-card">
+          <div class="formula-head">
+            <span>LIVE d = v × t</span>
+            <span id="formula-rem">t = d / v</span>
+          </div>
+          <div id="formula-eq">120 km ÷ 120 km/h = 1.00 h (60m)</div>
+          <div id="formula-eta-row">
+            <span id="formula-eta">ETA 09:00</span>
+            <span id="eta-badge" class="ok">ON TIME</span>
+          </div>
+          <div id="formula-note"></div>
+        </div>
+
+        <div class="card">
+          <div class="dial-block">
+            <div class="dial-label-row">
+              <span>CRUISING SPEED (v)</span>
+              <span id="val-speed" class="dial-val">120 km/h</span>
+            </div>
+            <div class="dial-controls">
+              <button id="btn-speed-dec" class="step-btn" type="button" aria-label="Decrease Speed">-</button>
+              <input id="slider-speed" type="range" min="60" max="240" step="10" value="120">
+              <button id="btn-speed-inc" class="step-btn" type="button" aria-label="Increase Speed">+</button>
+            </div>
+          </div>
+
+          <div class="dial-block" id="delay-block">
+            <div class="dial-label-row">
+              <span>DEPARTURE DELAY (t₀)</span>
+              <span id="val-delay" class="dial-val">0 min</span>
+            </div>
+            <div class="dial-controls">
+              <button id="btn-delay-dec" class="step-btn" type="button" aria-label="Decrease Delay">-</button>
+              <input id="slider-delay" type="range" min="0" max="45" step="5" value="0">
+              <button id="btn-delay-inc" class="step-btn" type="button" aria-label="Increase Delay">+</button>
+            </div>
+          </div>
+
+          <button id="btn-dispatch" type="button">DISPATCH TRAIN</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Title Overlay -->
+    <div id="overlay-title" class="overlay">
+      <div class="modal-box">
+        <div class="title-kicker">RAILWAY TIMETABLE DISPATCH · G6–G8 SCIENCE</div>
+        <h1 class="title-main">NEON RAIL <span>EXPRESS</span></h1>
+        <p class="title-sub">
+          Command a high-speed neon rail network. Dial cruising speeds and departure delays using live
+          <strong>d = v × t</strong> math so every commuter train catches its Harbor Terminal ferry without colliding with slower freight trains.
+        </p>
+        <div class="formula-banner">
+          <span>v = d / t</span>
+          <span>·</span>
+          <span>d = v × t</span>
+          <span>·</span>
+          <span>t = d / v</span>
+        </div>
+        <ul class="rules-list">
+          <li><span class="bullet">01</span><span>Select any train pip on the map or console, dial <strong>Speed (v)</strong> &amp; <strong>Delay (t₀)</strong>, and hit <strong>Dispatch</strong>.</span></li>
+          <li><span class="bullet">02</span><span>Watch slower <strong>Amber Freight</strong> trains and yellow <strong>Maintenance Zones</strong> (slow down to the posted limit).</span></li>
+          <li><span class="bullet">03</span><span>Flawless on-time arrivals trigger <strong>Neon Track Boosts</strong>. Zero-delay shifts earn the <strong>Master Dispatcher Gold Badge</strong>.</span></li>
+        </ul>
+        <div class="btn-row">
+          <button id="btn-start-game" class="primary-btn" type="button">START SHIFT 1</button>
+          <button id="btn-title-badges" class="secondary-btn" type="button">GOLD BADGES: 0/5</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- How-to-Play Overlay -->
+    <div id="overlay-help" class="overlay hidden">
+      <div class="modal-box">
+        <div class="title-kicker">DISPATCHER FIELD MANUAL</div>
+        <h2 style="font-size: 24px; color: var(--neon-cyan);">Speed, Distance &amp; Time Guide</h2>
+        <div class="formula-banner">
+          <span>t (hours) = d (km) ÷ v (km/h)</span>
+        </div>
+        <ul class="rules-list">
+          <li><span class="bullet">ETA</span><span><strong>Arrival Time</strong> = Departure Time + Travel Time (<em>t</em>). Match the station's target window before the Ferry departs!</span></li>
+          <li><span class="bullet">AMBER</span><span>Train pips pulse <strong>amber</strong> if they fall behind schedule. Dial up speed mid-route to catch up!</span></li>
+          <li><span class="bullet">FREIGHT</span><span>Slower freight trains share tracks. Use <strong>Departure Delay</strong> or lower speed so commuters don't rear-end them.</span></li>
+          <li><span class="bullet">WORK</span><span>Yellow dashed <strong>Maintenance Zones</strong> enforce a speed cap (e.g. 80 km/h). Slow down before entering!</span></li>
+          <li><span class="bullet">GOLD</span><span>Finish with <strong>0 delays, 0 missed ferries, 0 collisions, and 0 speed violations</strong> for the Master Dispatcher Gold Badge.</span></li>
+        </ul>
+        <div class="btn-row">
+          <button id="btn-close-help" class="primary-btn" type="button">RESUME DISPATCH</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shift Summary / Game Over Overlay -->
+    <div id="overlay-summary" class="overlay hidden">
+      <div class="modal-box">
+        <div id="sum-kicker" class="title-kicker">SHIFT COMPLETE</div>
+        <h2 id="sum-title" style="font-size: 28px; color: var(--neon-cyan);">SHIFT 1 CLEARED</h2>
+
+        <div id="sum-gold-badge" class="gold-badge-box hidden">
+          <div class="gold-badge-icon">★</div>
+          <div>
+            <div style="font-weight: 700; color: var(--neon-gold); font-size: 16px;">MASTER DISPATCHER GOLD BADGE</div>
+            <div style="font-size: 12px; color: #ffeaa7;">Flawless zero-delay shift — 100% on-time arrivals &amp; zero incidents!</div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <div class="stat-chip" style="flex:1;"><span class="label">SCORE</span><span id="sum-score" class="val">1500</span></div>
+          <div class="stat-chip" style="flex:1;"><span class="label">ON TIME</span><span id="sum-ontime" class="val">2/2</span></div>
+          <div class="stat-chip" style="flex:1;"><span class="label">INCIDENTS</span><span id="sum-incidents" class="val">0</span></div>
+        </div>
+
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>TRAIN</th>
+              <th>WINDOW</th>
+              <th>ACTUAL</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody id="sum-table-body"></tbody>
+        </table>
+
+        <div class="btn-row">
+          <button id="btn-next-shift" class="primary-btn" type="button">NEXT SHIFT</button>
+          <button id="btn-retry-shift" class="secondary-btn" type="button">RETRY SHIFT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
